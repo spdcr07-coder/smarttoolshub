@@ -1283,174 +1283,171 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
         // =====================================
 
         if (tool === 'image') {
+            showTool('Social Media Image Resizer', `
+                <p class="field-help">Choose a platform preset or enter custom dimensions. Resize and compress images locally in your browser.</p>
 
-            showTool('Image Resizer', `
+                <label class="field-label" for="imagePreset">Platform / Image Type</label>
+                <select id="imagePreset" class="field-input">
+                    <optgroup label="YouTube">
+                        <option value="1280x720|2|YouTube Thumbnail">YouTube Thumbnail — 1280 × 720</option>
+                        <option value="1080x1920|2|YouTube Shorts Cover">YouTube Shorts Cover — 1080 × 1920</option>
+                        <option value="2560x1440|6|YouTube Channel Banner">YouTube Channel Banner — 2560 × 1440</option>
+                    </optgroup>
+                    <optgroup label="Instagram">
+                        <option value="1080x1080|2|Instagram Square Post">Instagram Square Post — 1080 × 1080</option>
+                        <option value="1080x1350|2|Instagram Portrait Post">Instagram Portrait Post — 1080 × 1350</option>
+                        <option value="1080x1920|2|Instagram Story / Reel">Instagram Story / Reel — 1080 × 1920</option>
+                    </optgroup>
+                    <optgroup label="TikTok & Snapchat">
+                        <option value="1080x1920|2|TikTok Video Cover">TikTok Video Cover — 1080 × 1920</option>
+                        <option value="1080x1920|2|Snapchat Story">Snapchat Story — 1080 × 1920</option>
+                    </optgroup>
+                    <optgroup label="Facebook">
+                        <option value="1200x630|2|Facebook Shared Image">Facebook Shared Image — 1200 × 630</option>
+                        <option value="1080x1080|2|Facebook Square Post">Facebook Square Post — 1080 × 1080</option>
+                        <option value="851x315|1|Facebook Cover">Facebook Cover — 851 × 315</option>
+                        <option value="1080x1920|2|Facebook Story">Facebook Story — 1080 × 1920</option>
+                    </optgroup>
+                    <optgroup label="X (Twitter)">
+                        <option value="1200x675|2|X Post Image">X Post Image — 1200 × 675</option>
+                        <option value="1500x500|2|X Profile Header">X Profile Header — 1500 × 500</option>
+                    </optgroup>
+                    <optgroup label="Other Platforms">
+                        <option value="1000x1500|2|Pinterest Pin">Pinterest Pin — 1000 × 1500</option>
+                        <option value="1200x1200|2|LinkedIn Post">LinkedIn Post — 1200 × 1200</option>
+                        <option value="1584x396|2|LinkedIn Banner">LinkedIn Banner — 1584 × 396</option>
+                        <option value="1280x720|2|Telegram Image">Telegram Image — 1280 × 720</option>
+                        <option value="1080x1080|2|Threads Post">Threads Post — 1080 × 1080</option>
+                        <option value="custom|2|Custom Size">Custom Size</option>
+                    </optgroup>
+                </select>
 
-                <label class="field-label">
-                    Choose Image
-                </label>
+                <label class="field-label" for="imageFile">Upload Image</label>
+                <input id="imageFile" class="field-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
 
+                <div class="studio-two">
+                    <div><label class="field-label" for="imageWidth">Width (px)</label><input id="imageWidth" class="field-input" type="number" min="1" max="4096" value="1280"></div>
+                    <div><label class="field-label" for="imageHeight">Height (px)</label><input id="imageHeight" class="field-input" type="number" min="1" max="4096" value="720"></div>
+                </div>
 
-                <input
-                    id="imageFile"
-                    type="file"
-                    accept="image/*"
-                >
+                <label class="field-label" for="imageFit">Image Fit</label>
+                <select id="imageFit" class="field-input">
+                    <option value="cover">Fill frame (crop edges)</option>
+                    <option value="contain">Fit whole image (may add blank space)</option>
+                    <option value="stretch">Stretch to exact dimensions</option>
+                </select>
 
+                <label class="field-label" for="imageFormat">Download Format</label>
+                <select id="imageFormat" class="field-input">
+                    <option value="image/jpeg">JPG (smaller file)</option>
+                    <option value="image/webp">WebP (smaller, modern format)</option>
+                    <option value="image/png">PNG (supports transparency)</option>
+                </select>
 
-                <label class="field-label">
-                    Width in pixels
-                </label>
+                <div class="studio-two">
+                    <div><label class="field-label" for="imageQuality">Quality: <span id="imageQualityLabel">85%</span></label><input id="imageQuality" class="field-input" type="range" min="40" max="100" value="85"></div>
+                    <div><label class="field-label" for="imageTargetMB">Target file size (MB)</label><input id="imageTargetMB" class="field-input" type="number" min="0.1" max="20" step="0.1" value="2"></div>
+                </div>
+                <p class="field-help">Target size is a compression goal, not a guaranteed platform limit. Actual upload limits and recommendations can change.</p>
 
-
-                <input
-                    id="imageWidth"
-                    type="number"
-                    value="1280"
-                    min="1"
-                >
-
-
-                <button
-                    class="action-btn"
-                    id="resizeImage"
-                >
-                    Resize Image
-                </button>
-
-
-                <div id="imageResult" class="result"></div>
-
+                <button class="action-btn" id="resizeImage" type="button">Resize &amp; Compress Image</button>
+                <div id="imageResult" class="result" aria-live="polite">Your resized image preview and download will appear here.</div>
             `);
 
+            const preset = document.getElementById('imagePreset');
+            const widthInput = document.getElementById('imageWidth');
+            const heightInput = document.getElementById('imageHeight');
+            const targetInput = document.getElementById('imageTargetMB');
+            const qualityInput = document.getElementById('imageQuality');
+            const qualityLabel = document.getElementById('imageQualityLabel');
+            const result = document.getElementById('imageResult');
+            let resizedUrl = null;
 
-            document.getElementById('resizeImage').onclick = () => {
+            preset.addEventListener('change', () => {
+                const parts = preset.value.split('|');
+                if (parts[0] === 'custom') return;
+                const [w,h] = parts[0].split('x');
+                widthInput.value = w;
+                heightInput.value = h;
+                targetInput.value = parts[1];
+            });
+            qualityInput.addEventListener('input', () => qualityLabel.textContent = qualityInput.value + '%');
 
-                const file =
-                    document.getElementById('imageFile').files[0];
+            document.getElementById('resizeImage').onclick = async () => {
+                const file = document.getElementById('imageFile').files[0];
+                const width = Math.floor(Number(widthInput.value));
+                const height = Math.floor(Number(heightInput.value));
+                const targetMB = Number(targetInput.value);
+                const format = document.getElementById('imageFormat').value;
+                const fit = document.getElementById('imageFit').value;
+                const quality = Number(qualityInput.value) / 100;
 
-                const width =
-                    Number(document.getElementById('imageWidth').value);
+                if (!file || !file.type.startsWith('image/')) { result.textContent = 'Please choose a valid image first.'; return; }
+                if (file.size > 20 * 1024 * 1024) { result.textContent = 'Please choose an image smaller than 20 MB.'; return; }
+                if (!width || !height || width < 1 || height < 1 || width > 4096 || height > 4096) { result.textContent = 'Enter width and height between 1 and 4096 pixels.'; return; }
+                if (!Number.isFinite(targetMB) || targetMB < 0.1 || targetMB > 20) { result.textContent = 'Target size must be between 0.1 and 20 MB.'; return; }
 
-                const result =
-                    document.getElementById('imageResult');
+                result.textContent = 'Processing image…';
+                try {
+                    const sourceUrl = URL.createObjectURL(file);
+                    const img = new Image();
+                    img.onload = async () => {
+                        try {
+                            const canvas = document.createElement('canvas');
+                            canvas.width = width; canvas.height = height;
+                            const ctx = canvas.getContext('2d');
+                            if (!ctx) throw new Error('Canvas is not available in this browser.');
+                            if (format !== 'image/png') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,width,height); }
 
+                            if (fit === 'stretch') {
+                                ctx.drawImage(img,0,0,width,height);
+                            } else {
+                                const scale = fit === 'cover' ? Math.max(width/img.width,height/img.height) : Math.min(width/img.width,height/img.height);
+                                const drawW = img.width * scale, drawH = img.height * scale;
+                                ctx.drawImage(img,(width-drawW)/2,(height-drawH)/2,drawW,drawH);
+                            }
 
-                if (!file || !width || width < 1) {
+                            const encode = q => new Promise(resolve => canvas.toBlob(resolve,format,q));
+                            const targetBytes = targetMB * 1024 * 1024;
+                            let blob = await encode(quality);
+                            if (!blob) throw new Error('This image format could not be created.');
+                            if (format !== 'image/png' && blob.size > targetBytes) {
+                                let low = 0.25, high = quality, best = null;
+                                for (let n=0;n<7;n++) {
+                                    const mid = (low+high)/2;
+                                    const candidate = await encode(mid);
+                                    if (!candidate) break;
+                                    if (candidate.size <= targetBytes) { best = candidate; low = mid; }
+                                    else high = mid;
+                                }
+                                if (best) blob = best;
+                            }
 
-                    result.textContent =
-                        'Choose an image and enter a valid width.';
-
-                    return;
-
-                }
-
-
-                if (!file.type.startsWith('image/')) {
-
-                    result.textContent =
-                        'Please select a valid image.';
-
-                    return;
-
-                }
-
-
-                const img = new Image();
-
-                const url = URL.createObjectURL(file);
-
-
-                img.onload = () => {
-
-                    const canvas = document.createElement('canvas');
-
-                    const height = Math.round(
-                        img.height * width / img.width
-                    );
-
-
-                    canvas.width = width;
-
-                    canvas.height = height;
-
-
-                    canvas.getContext('2d').drawImage(
-                        img,
-                        0,
-                        0,
-                        width,
-                        height
-                    );
-
-
-                    canvas.toBlob(blob => {
-
-                        URL.revokeObjectURL(url);
-
-
-                        if (!blob) {
-
-                            result.textContent =
-                                'Unable to resize this image.';
-
-                            return;
-
-                        }
-
-
-                        const output = URL.createObjectURL(blob);
-
-                        const link = document.createElement('a');
-
-
-                        link.href = output;
-
-                        link.download = 'resized-image.png';
-
-                        link.textContent = 'Download Resized Image';
-
-
-                        result.textContent =
-                            `Done: ${width} × ${height} `;
-
-                        result.appendChild(link);
-
-
-                        link.addEventListener('click', () => {
-
-                            setTimeout(() => {
-
-                                URL.revokeObjectURL(output);
-
-                            }, 1000);
-
-                        });
-
-                    }, 'image/png');
-
-                };
-
-
-                img.onerror = () => {
-
-                    URL.revokeObjectURL(url);
-
-                    result.textContent =
-                        'Unable to load this image.';
-
-                };
-
-
-                img.src = url;
-
+                            if (resizedUrl) URL.revokeObjectURL(resizedUrl);
+                            resizedUrl = URL.createObjectURL(blob);
+                            const link = document.createElement('a');
+                            link.href = resizedUrl;
+                            const ext = format === 'image/jpeg' ? 'jpg' : format === 'image/webp' ? 'webp' : 'png';
+                            link.download = 'smarttoolshub-' + width + 'x' + height + '.' + ext;
+                            link.textContent = 'Download Resized Image';
+                            link.className = 'action-btn';
+                            const preview = document.createElement('img');
+                            preview.src = resizedUrl;
+                            preview.alt = 'Resized image preview';
+                            preview.style.cssText = 'display:block;max-width:100%;height:auto;margin:14px auto;border-radius:10px;';
+                            const info = document.createElement('p');
+                            info.textContent = 'Finished: ' + width + ' × ' + height + ' px · ' + (blob.size/1024/1024).toFixed(2) + ' MB · ' + ext.toUpperCase() + (blob.size > targetBytes ? ' (target size not reached; try lower quality or smaller dimensions)' : '');
+                            result.replaceChildren(info,preview,link);
+                        } catch (err) { result.textContent = err.message || 'Unable to resize this image.'; }
+                        finally { URL.revokeObjectURL(sourceUrl); }
+                    };
+                    img.onerror = () => { URL.revokeObjectURL(sourceUrl); result.textContent = 'Unable to open this image. Try a JPG, PNG or WebP file.'; };
+                    img.src = sourceUrl;
+                } catch (err) { result.textContent = err.message || 'Unable to process this image.'; }
             };
-
         }
 
 
-
-        // =====================================
         // YOUTUBE THUMBNAIL SIZE GUIDE
         // =====================================
 
