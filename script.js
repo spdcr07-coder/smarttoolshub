@@ -1077,7 +1077,7 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
 document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
     button.addEventListener('click', () => {
         showTool('AI Design Studio — Beta', `
-            <p class="studio-note">Generate an AI-created background from your text prompt, then choose from three editable text layouts. Photo/video AI editing is not enabled yet.</p>
+            <p class="studio-note">Generate a background from a text prompt, or use your own uploaded image / selected video frame. Then choose from three editable text layouts.</p>
             <label class="field-label" for="studioPlatform">Platform / format</label>
             <select id="studioPlatform">
                 <optgroup label="YouTube">
@@ -1193,12 +1193,8 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
             const promptText = prompt.value.trim();
             const headline = document.getElementById('studioHeadline').value.trim() || promptText.slice(0,70);
             const subtitle = document.getElementById('studioSub').value.trim();
-            if (!promptText) { status.textContent = 'Please describe the image you want to create.'; return; }
+            if (!mediaImage && !promptText) { status.textContent = 'Please enter a prompt or upload an image / select a video frame.'; return; }
             if (promptText.length > 1200) { status.textContent = 'Please keep your prompt under 1,200 characters.'; return; }
-            if (mediaImage) {
-                status.textContent = 'AI image generation currently uses text prompts. Photo and video-frame AI editing will be added after this stage.';
-                return;
-            }
 
             const selected = platform.value;
             let w, h;
@@ -1212,29 +1208,35 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
 
             const generateButton = document.getElementById('studioGenerate');
             generateButton.disabled = true;
-            generateButton.textContent = 'Generating AI artwork…';
+            generateButton.textContent = mediaImage ? 'Preparing your image…' : 'Generating AI artwork…';
             previews.replaceChildren();
-            status.textContent = 'Creating your AI background. This may take a little while…';
+            status.textContent = mediaImage ? 'Preparing your uploaded image / selected video frame…' : 'Creating your AI background. This may take a little while…';
 
+            let response = null;
             try {
-                const response = await fetch('/api/generate', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ prompt: promptText })
-                });
-                const contentType = response.headers.get('Content-Type') || '';
-                if (!response.ok) {
-                    let message = 'AI generation is temporarily unavailable. Please try again later.';
-                    if (contentType.includes('application/json')) {
-                        const data = await response.json();
-                        message = data.message || data.error || message;
+                let artwork;
+                if (mediaImage) {
+                    artwork = await createImageBitmap(mediaImage);
+                } else {
+                    response = await fetch('/api/generate', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ prompt: promptText })
+                    });
+                    const contentType = response.headers.get('Content-Type') || '';
+                    if (!response.ok) {
+                        let message = 'AI generation is temporarily unavailable. Please try again later.';
+                        if (contentType.includes('application/json')) {
+                            const data = await response.json();
+                            message = data.message || data.error || message;
+                        }
+                        status.textContent = message;
+                        return;
                     }
-                    status.textContent = message;
-                    return;
+                    if (!contentType.includes('image/')) throw new Error('The AI service returned an unexpected response.');
+                    const imageBlob = await response.blob();
+                    artwork = await createImageBitmap(imageBlob);
                 }
-                if (!contentType.includes('image/')) throw new Error('The AI service returned an unexpected response.');
-                const imageBlob = await response.blob();
-                const artwork = await createImageBitmap(imageBlob);
                 const text = headline || 'YOUR BIG IDEA';
                 const rtl = document.getElementById('studioDirection').value === 'rtl';
 
@@ -1353,9 +1355,9 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                     wrap.append(heading,previewCanvas,download); previews.appendChild(wrap);
                 });
                 artwork.close();
-                const remaining = response.headers.get('X-Design-Daily-Remaining');
-                status.textContent = 'AI background created. Three editable text layouts are ready.' +
-                    (remaining !== null ? ' Your remaining designs today: ' + remaining + '.' : '');
+                const remaining = response ? response.headers.get('X-Design-Daily-Remaining') : null;
+                status.textContent = (mediaImage ? 'Your uploaded image / selected video frame is ready.' : 'AI background created.') + ' Three editable design layouts are ready.' +
+                    (remaining !== null ? ' Your remaining AI designs today: ' + remaining + '.' : ' This upload-based design did not use an AI generation allowance.');
             } catch (error) {
                 status.textContent = error.message || 'Something went wrong. Please try again.';
             } finally {
