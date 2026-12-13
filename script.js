@@ -1232,7 +1232,7 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                 <button class="action-btn" id="studioExportProject" type="button">Export selected project JSON</button>
                 <button class="action-btn" id="studioImportProjectButton" type="button">Import project JSON</button>
             </div>
-            <input id="studioImportProjectFile" type="file" accept="application/json,.json" hidden>
+            <input id="studioImportProjectFile" type="file" accept=".json,application/json,text/json,*/*" hidden>
 
             <div class="studio-two">
                 <button class="action-btn" id="studioRestoreDraft" type="button">Restore saved project</button>
@@ -1439,6 +1439,7 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
             const file = importProjectInput.files && importProjectInput.files[0];
             if (!file) return;
             try {
+                if (!/\.json$/i.test(file.name)) throw new Error('extension');
                 if (file.size > 3 * 1024 * 1024) throw new Error('size');
                 const payload = JSON.parse(await file.text());
                 if (!payload || payload.app !== 'SmartToolsHub Design Studio' || payload.formatVersion !== 1 || !payload.project || typeof payload.project.fields !== 'object' || !payload.project.fields || Array.isArray(payload.project.fields)) throw new Error('format');
@@ -1468,7 +1469,9 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
             } catch (error) {
                 draftStatus.textContent = error.message === 'size'
                     ? 'This JSON file is too large. Please use a file under 3 MB.'
-                    : 'Import failed. Please choose a valid SmartToolsHub Design Studio JSON file.';
+                    : error.message === 'extension'
+                        ? 'Please select a file whose name ends in .json.'
+                        : 'Import failed. Please choose a valid SmartToolsHub Design Studio JSON file.';
             } finally {
                 importProjectInput.value = '';
             }
