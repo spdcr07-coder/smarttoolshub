@@ -1114,6 +1114,15 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
             <input id="studioHeadline" type="text" maxlength="90" placeholder="Your main title">
             <label class="field-label" for="studioSub">Subtitle (optional)</label>
             <input id="studioSub" type="text" maxlength="120" placeholder="Supporting text">
+            <label class="field-label" for="studioTextPosition">Headline position</label>
+            <select id="studioTextPosition">
+                <option value="auto">Automatic (recommended)</option>
+                <option value="top">Top</option>
+                <option value="middle">Middle</option>
+                <option value="bottom">Bottom</option>
+            </select>
+            <label class="field-label" for="studioTextSize">Headline size</label>
+            <input id="studioTextSize" type="range" min="70" max="140" value="100">
             <label class="field-label" for="studioStyle">Design style</label>
             <select id="studioStyle">
                 <option value="professional">Professional</option>
@@ -1242,6 +1251,8 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
 
                 const textColor = document.getElementById('studioColor').value || '#ffffff';
                 const bgColor = document.getElementById('studioBg').value || '#172554';
+                const textPosition = document.getElementById('studioTextPosition').value;
+                const textScale = Number(document.getElementById('studioTextSize').value || 100) / 100;
 
                 const concepts = [
                     { label:'Professional', mode:'professional', focalX:0.50, focalY:0.50 },
@@ -1299,7 +1310,7 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                     ctx.restore();
 
                     const accent = index===0 ? '#62d8c4' : index===1 ? '#ffb347' : '#ff5c8a';
-                    const titleFont = Math.max(24, Math.round(w*(index===2 ? .075 : .065)));
+                    const titleFont = Math.max(24, Math.round(w*(index===2 ? .075 : .065) * textScale));
                     const subtitleFont = Math.max(16, Math.round(w*.026));
                     const alignRight = rtl || index===2;
                     const x = alignRight ? w*.92 : w*.08;
@@ -1355,7 +1366,10 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                     if (line) lines.push(line);
 
                     const visibleLines = lines.slice(0,4);
-                    const startY = concept.mode === 'cinematic' ? h*.70 : h*.69;
+                    const autoStartY = concept.mode === 'cinematic' ? h*.70 : h*.69;
+                    const startY = textPosition === 'top' ? h*.28 :
+                        textPosition === 'middle' ? h*.52 :
+                        textPosition === 'bottom' ? h*.76 : autoStartY;
                     ctx.fillStyle = textColor;
                     visibleLines.forEach((ln,i) => {
                         ctx.shadowColor = 'rgba(0,0,0,.45)';
