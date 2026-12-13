@@ -1134,6 +1134,7 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
             <small id="studioCustomSizeHint" class="field-hint" hidden>Enter your own canvas dimensions. These are used for all three downloadable previews.</small>
             <label class="field-label" for="studioPrompt">Describe your design</label>
             <textarea id="studioPrompt" placeholder="Example: A dramatic travel video about the beautiful mountains of Pakistan"></textarea>
+            <button class="action-btn" id="studioCopyPrompt" type="button">Copy Design Prompt</button>
             <label class="field-label" for="studioImage">Upload an image (optional)</label>
             <input id="studioImage" type="file" accept="image/*">
             <label class="field-label" for="studioLogo">Upload your logo (optional, PNG recommended)</label>
@@ -1296,6 +1297,30 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
         const frames = document.getElementById('studioFrames');
         const previews = document.getElementById('studioPreviews');
         const status = document.getElementById('studioStatus');
+        const copyPromptButton = document.getElementById('studioCopyPrompt');
+        copyPromptButton.addEventListener('click', async () => {
+            const promptText = prompt.value.trim();
+            if (!promptText) {
+                status.textContent = 'Please enter a design prompt before copying.';
+                prompt.focus();
+                return;
+            }
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(promptText);
+                } else {
+                    prompt.focus();
+                    prompt.select();
+                    const copied = document.execCommand('copy');
+                    if (!copied) throw new Error('Copy command was not accepted.');
+                }
+                status.textContent = 'Design prompt copied. You can paste it wherever you need.';
+            } catch (error) {
+                status.textContent = 'Could not copy automatically. Please select the prompt text and copy it manually.';
+                prompt.focus();
+                prompt.select();
+            }
+        });
         let mediaImage = null;
         let logoImage = null;
         let videoUrl = null;
