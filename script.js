@@ -3080,7 +3080,68 @@ document.querySelectorAll('[data-tool="trafficbooster"]').forEach(button => {
         checks.forEach(check => check.addEventListener('change', updateGate));
         continueButton.addEventListener('click', () => {
             if (!selectedPlan || !checks.every(check => check.checked)) return;
-            status.textContent = 'Policy preview complete: ' + selectedPlan + ' membership selected. This is not a live registration or submission; no account, campaign or payment has been created.';
+            const policyBox = document.querySelector('.stb-policy-box');
+            if (document.getElementById('stbCampaignForm')) return;
+            const form = document.createElement('section');
+            form.className = 'stb-policy-box';
+            form.id = 'stbCampaignForm';
+            form.innerHTML = `
+                <h3>Submit a campaign for review</h3>
+                <p class="studio-note">Your campaign will be saved as Pending. It will not be promoted unless a reviewer approves it. Do not include passwords, payment details or sensitive personal information.</p>
+                <label class="field-label" for="stbCampaignTitle">Campaign title</label>
+                <input class="field-input" id="stbCampaignTitle" maxlength="100" required placeholder="Example: My new blog launch">
+                <label class="field-label" for="stbCampaignPlatform">Main platform</label>
+                <select class="field-input" id="stbCampaignPlatform">
+                    <option value="">Choose a platform</option>
+                    <option>Pinterest</option><option>Threads</option><option>X</option><option>Reddit</option><option>Facebook</option><option>LinkedIn</option><option>Other</option>
+                </select>
+                <label class="field-label" for="stbCampaignType">Content type</label>
+                <select class="field-input" id="stbCampaignType">
+                    <option value="">Choose content type</option>
+                    <option>Blog or article</option><option>Website</option><option>Product</option><option>Service</option><option>Portfolio</option><option>Social media post</option><option>Other</option>
+                </select>
+                <label class="field-label" for="stbCampaignUrl">Public page URL</label>
+                <input class="field-input" id="stbCampaignUrl" type="url" maxlength="2048" required placeholder="https://example.com/page">
+                <label class="field-label" for="stbCampaignDescription">Short campaign description</label>
+                <textarea class="field-input" id="stbCampaignDescription" rows="5" maxlength="1200" required placeholder="Explain what you want to promote and who it may help."></textarea>
+                <button type="button" class="action-btn" id="stbSubmitCampaign">Submit for human review</button>
+                <p id="stbSubmitStatus" class="field-help" role="status" aria-live="polite">All submissions begin in Pending status.</p>
+            `;
+            policyBox.after(form);
+            form.scrollIntoView({behavior:'smooth',block:'start'});
+            status.textContent = selectedPlan + ' plan selected. Complete the campaign details below.';
+            document.getElementById('stbSubmitCampaign').addEventListener('click', async () => {
+                const submit = document.getElementById('stbSubmitCampaign');
+                const result = document.getElementById('stbSubmitStatus');
+                const payload = {
+                    plan:selectedPlan,
+                    title:document.getElementById('stbCampaignTitle').value.trim(),
+                    platform:document.getElementById('stbCampaignPlatform').value,
+                    contentType:document.getElementById('stbCampaignType').value,
+                    url:document.getElementById('stbCampaignUrl').value.trim(),
+                    description:document.getElementById('stbCampaignDescription').value.trim(),
+                    policyAccepted:checks.every(check=>check.checked)
+                };
+                if(!payload.title || !payload.platform || !payload.contentType || !payload.url || !payload.description){
+                    result.textContent='Please complete every field.';
+                    return;
+                }
+                submit.disabled=true;
+                submit.textContent='Submitting…';
+                result.textContent='Sending your campaign securely…';
+                try{
+                    const response=await fetch('/api/campaigns',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+                    const data=await response.json();
+                    if(!response.ok) throw new Error(data.error||'Submission could not be saved.');
+                    result.textContent='Submission received. Reference: '+data.id+'. Status: Pending. Nothing will be promoted before human approval.';
+                    submit.textContent='Submitted';
+                    form.querySelectorAll('input,select,textarea').forEach(el=>el.disabled=true);
+                }catch(error){
+                    result.textContent=(error.message||'Could not submit.')+' Please try again later.';
+                    submit.disabled=false;
+                    submit.textContent='Submit for human review';
+                }
+            });
         });
     });
 });
