@@ -1123,6 +1123,13 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
             </select>
             <label class="field-label" for="studioTextSize">Headline size</label>
             <input id="studioTextSize" type="range" min="70" max="140" value="100">
+            <label class="field-label" for="studioFont">Text font style</label>
+            <select id="studioFont">
+                <option value="modern">Modern</option>
+                <option value="bold">Bold</option>
+                <option value="elegant">Elegant</option>
+                <option value="urdu">Urdu / Arabic</option>
+            </select>
             <label class="field-label" for="studioStyle">Design style</label>
             <select id="studioStyle">
                 <option value="professional">Professional</option>
@@ -1253,6 +1260,13 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                 const bgColor = document.getElementById('studioBg').value || '#172554';
                 const textPosition = document.getElementById('studioTextPosition').value;
                 const textScale = Number(document.getElementById('studioTextSize').value || 100) / 100;
+                const fontChoice = document.getElementById('studioFont').value;
+                const fontFamily = {
+                    modern: 'Arial, sans-serif',
+                    bold: 'Impact, Arial Black, sans-serif',
+                    elegant: 'Georgia, serif',
+                    urdu: '"Noto Naskh Arabic", "Noto Sans Arabic", Arial, sans-serif'
+                }[fontChoice] || 'Arial, sans-serif';
 
                 const concepts = [
                     { label:'Professional', mode:'professional', focalX:0.50, focalY:0.50 },
@@ -1310,7 +1324,7 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                     ctx.restore();
 
                     const accent = index===0 ? '#62d8c4' : index===1 ? '#ffb347' : '#ff5c8a';
-                    const titleFont = Math.max(24, Math.round(w*(index===2 ? .075 : .065) * textScale));
+                    let titleFont = Math.max(24, Math.round(w*(index===2 ? .075 : .065) * textScale));
                     const subtitleFont = Math.max(16, Math.round(w*.026));
                     const alignRight = rtl || index===2;
                     const x = alignRight ? w*.92 : w*.08;
@@ -1356,15 +1370,21 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                         ctx.fill();
                     }
 
-                    ctx.font = '800 ' + titleFont + 'px Arial';
+                    const maxTextWidth = w*.78;
+                    ctx.font = (fontChoice === 'bold' ? '900 ' : '800 ') + titleFont + 'px ' + fontFamily;
                     titleWords.forEach(word => {
                         const candidate = line ? line + ' ' + word : word;
-                        if (ctx.measureText(candidate).width > w*.78 && line) {
+                        if (ctx.measureText(candidate).width > maxTextWidth && line) {
                             lines.push(line); line = word;
                         } else line = candidate;
                     });
                     if (line) lines.push(line);
 
+                    // Automatically shrink oversized headlines until every line fits.
+                    while (lines.some(ln => ctx.measureText(ln).width > maxTextWidth) && titleFont > 18) {
+                        titleFont -= 2;
+                        ctx.font = (fontChoice === 'bold' ? '900 ' : '800 ') + titleFont + 'px ' + fontFamily;
+                    }
                     const visibleLines = lines.slice(0,4);
                     const autoStartY = concept.mode === 'cinematic' ? h*.70 : h*.69;
                     const startY = textPosition === 'top' ? h*.28 :
@@ -1379,7 +1399,7 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                     ctx.shadowBlur = 0;
 
                     if (subtitle) {
-                        ctx.font = '500 ' + subtitleFont + 'px Arial';
+                        ctx.font = '500 ' + subtitleFont + 'px ' + fontFamily;
                         ctx.fillStyle = textColor;
                         ctx.fillText(subtitle,x,startY+visibleLines.length*titleFont*1.16+subtitleFont*.8,w*.82);
                     }
