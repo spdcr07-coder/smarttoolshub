@@ -2942,3 +2942,64 @@ document.querySelectorAll('[data-tool="codechecker"]').forEach(button => {
         });
     });
 });
+
+
+// =====================================
+// URL SLUG GENERATOR — LOCAL TEXT TOOL
+// =====================================
+document.querySelectorAll('[data-tool="slug"]').forEach(button => {
+    button.addEventListener('click', () => {
+        showTool('URL Slug Generator', `
+            <p class="field-help">Convert a page title into a clean URL-friendly slug for articles, products and website pages.</p>
+            <label class="field-label" for="slugTitleInput">Page title or text</label>
+            <textarea id="slugTitleInput" class="field-input" rows="4" placeholder="Enter your page title..."></textarea>
+            <label class="field-label" for="slugSeparator">Word separator</label>
+            <select id="slugSeparator" class="field-input">
+                <option value="-">Hyphen (-) — recommended for most URLs</option>
+                <option value="_">Underscore (_)</option>
+            </select>
+            <label class="field-label" for="slugOutput">Generated URL slug</label>
+            <input id="slugOutput" class="field-input" type="text" readonly placeholder="your-url-slug">
+            <div class="studio-two" style="margin-top:12px;">
+                <button type="button" class="action-btn" id="generateSlug">Generate Slug</button>
+                <button type="button" class="action-btn" id="copySlug">Copy Slug</button>
+                <button type="button" class="action-btn" id="clearSlug">Clear</button>
+            </div>
+            <p class="field-help">Tip: Keep slugs short, descriptive and readable. This tool creates a slug only; it does not publish or change your website URL.</p>
+        `);
+        const title = document.getElementById('slugTitleInput');
+        const separator = document.getElementById('slugSeparator');
+        const output = document.getElementById('slugOutput');
+        function makeSlug() {
+            const sep = separator.value;
+            let value = title.value.trim().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+            value = value.toLocaleLowerCase()
+                .replace(/[^\p{L}\p{N}]+/gu, sep)
+                .replace(new RegExp('^\\' + sep + '+|' + '\\' + sep + '+$', 'g'), '')
+                .replace(new RegExp('\\' + sep + '{2,}', 'g'), sep);
+            output.value = value;
+        }
+        document.getElementById('generateSlug').addEventListener('click', makeSlug);
+        title.addEventListener('input', makeSlug);
+        separator.addEventListener('change', makeSlug);
+        document.getElementById('copySlug').addEventListener('click', async () => {
+            if (!output.value) makeSlug();
+            if (!output.value) return;
+            const copyButton = document.getElementById('copySlug');
+            try {
+                await navigator.clipboard.writeText(output.value);
+                copyButton.textContent = 'Copied!';
+            } catch (err) {
+                output.focus();
+                output.select();
+                copyButton.textContent = 'Select and copy';
+            }
+        });
+        document.getElementById('clearSlug').addEventListener('click', () => {
+            title.value = '';
+            output.value = '';
+            title.focus();
+        });
+        makeSlug();
+    });
+});
