@@ -1218,6 +1218,16 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
             </div>
             <label class="field-label" for="studioDirection">Text direction</label>
             <select id="studioDirection"><option value="ltr">English / Left to right</option><option value="rtl">Urdu / Right to left</option></select>
+            <label class="field-label" for="studioProjectName">Project name</label>
+            <input id="studioProjectName" type="text" maxlength="50" placeholder="My YouTube thumbnail">
+            <div class="studio-two">
+                <button class="action-btn" id="studioSaveProject" type="button">Save named project</button>
+                <button class="action-btn" id="studioLoadProject" type="button">Open selected project</button>
+            </div>
+            <div class="studio-two">
+                <select id="studioProjectList" aria-label="Saved projects"><option value="">Choose a saved project</option></select>
+                <button class="action-btn" id="studioDeleteProject" type="button">Delete project</button>
+            </div>
             <div class="studio-two">
                 <button class="action-btn" id="studioRestoreDraft" type="button">Restore saved project</button>
                 <button class="action-btn" id="studioClearDraft" type="button">Clear saved project</button>
@@ -1318,6 +1328,81 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                 draftStatus.textContent = 'The saved project could not be restored. You can clear it and start again.';
             }
         };
+        const projectsKey = 'smarttoolshub-designstudio-projects-v1';
+        const collectProject = () => {
+            const fields = {};
+            draftFields.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) fields[id] = el.type === 'checkbox' ? el.checked : el.value;
+            });
+            return { fields, media: draftMediaData, logo: draftLogoData, updatedAt: new Date().toISOString() };
+        };
+        const readProjects = () => {
+            try {
+                const value = JSON.parse(localStorage.getItem(projectsKey) || '[]');
+                return Array.isArray(value) ? value : [];
+            } catch (error) { return []; }
+        };
+        const refreshProjectList = selectedId => {
+            const list = document.getElementById('studioProjectList');
+            const projects = readProjects();
+            list.replaceChildren(new Option('Choose a saved project',''));
+            projects.forEach(project => {
+                const option = new Option(project.name, project.id);
+                list.appendChild(option);
+            });
+            if (selectedId) list.value = selectedId;
+        };
+        const applyProject = async project => {
+            Object.entries(project.fields || {}).forEach(([id,value]) => {
+                const el = document.getElementById(id);
+                if (!el || el.type === 'file') return;
+                if (el.type === 'checkbox') el.checked = Boolean(value);
+                else el.value = value;
+            });
+            draftMediaData = project.media || null;
+            draftLogoData = project.logo || null;
+            mediaImage = await loadDraftImage(draftMediaData);
+            logoImage = await loadDraftImage(draftLogoData);
+            saveStudioDraft();
+            draftStatus.textContent = 'Project "' + project.name + '" opened. Generate previews to continue.';
+            status.textContent = 'Project settings and saved images restored.';
+        };
+        document.getElementById('studioSaveProject').onclick = () => {
+            const name = document.getElementById('studioProjectName').value.trim();
+            if (!name) { draftStatus.textContent = 'Please enter a project name first.'; return; }
+            try {
+                const projects = readProjects();
+                const id = 'p-' + Date.now();
+                const project = { id, name, ...collectProject() };
+                projects.unshift(project);
+                localStorage.setItem(projectsKey, JSON.stringify(projects.slice(0,10)));
+                refreshProjectList(id);
+                draftStatus.textContent = 'Project saved on this device. Up to 10 named projects are kept.';
+            } catch (error) {
+                draftStatus.textContent = 'Project could not be saved. Try a smaller image or clear older projects.';
+            }
+        };
+        document.getElementById('studioLoadProject').onclick = async () => {
+            const id = document.getElementById('studioProjectList').value;
+            const project = readProjects().find(item => item.id === id);
+            if (!project) { draftStatus.textContent = 'Choose a saved project first.'; return; }
+            try {
+                await applyProject(project);
+                document.getElementById('studioProjectName').value = project.name;
+            } catch (error) {
+                draftStatus.textContent = 'This project could not be opened.';
+            }
+        };
+        document.getElementById('studioDeleteProject').onclick = () => {
+            const id = document.getElementById('studioProjectList').value;
+            if (!id) { draftStatus.textContent = 'Choose a project to delete.'; return; }
+            const projects = readProjects().filter(item => item.id !== id);
+            localStorage.setItem(projectsKey, JSON.stringify(projects));
+            refreshProjectList();
+            draftStatus.textContent = 'Selected project deleted from this device.';
+        };
+        refreshProjectList();
         document.getElementById('studioRestoreDraft').onclick = restoreStudioDraft;
         document.getElementById('studioClearDraft').onclick = () => {
             localStorage.removeItem(draftKey);
