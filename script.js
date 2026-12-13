@@ -57,6 +57,18 @@ document.querySelectorAll('.category-card').forEach(link => {
 });
 
 
+// MOVING TOOL TICKER: open the matching tool when a ticker item is tapped.
+document.querySelectorAll('[data-ticker-tool]').forEach(item => {
+    item.addEventListener('click', () => {
+        const tool = item.dataset.tickerTool;
+        const matchingButton = document.querySelector('[data-tool="' + tool + '"]');
+        if (matchingButton) {
+            matchingButton.click();
+        }
+    });
+});
+
+
 // YEAR
 
 document.getElementById('year').textContent =
