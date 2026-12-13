@@ -962,3 +962,37 @@ footer small {
     .ticker-track { animation: none; }
     .ticker-group:nth-child(2) { display: none; }
 }
+
+
+/* TEXT CASE CONVERTER ACTION BUTTONS */
+.case-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.case-actions .action-btn {
+    margin-top: 4px;
+    flex: 1 1 145px;
+}
+
+.case-final-actions {
+    margin-top: 18px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: rgba(120, 130, 170, .08);
+}
+
+.case-final-actions h4 {
+    margin: 0 0 8px;
+    color: var(--text);
+}
+
+.case-final-actions .action-btn {
+    display: block;
+    width: 100%;
+    margin-top: 9px;
+    min-height: 44px;
+}
