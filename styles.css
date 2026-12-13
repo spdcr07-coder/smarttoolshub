@@ -857,3 +857,14 @@ footer small {
     }
 
     }
+
+
+/* AI DESIGN STUDIO BETA */
+.studio-note { color: var(--muted); font-size: 12px; line-height: 1.6; }
+.studio-two { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.studio-frames, .studio-previews { display:grid; gap:12px; margin-top:12px; }
+.studio-frame-btn { padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--panel2); color:var(--text); }
+.studio-preview { min-width:0; padding:12px; border:1px solid var(--line); border-radius:12px; margin-top:12px; }
+.studio-preview strong { display:block; margin-bottom:8px; }
+.studio-canvas { display:block; width:100%; height:auto; border-radius:8px; background:#111; }
+@media(min-width:700px) { .studio-previews { grid-template-columns:repeat(3,minmax(0,1fr)); } }
