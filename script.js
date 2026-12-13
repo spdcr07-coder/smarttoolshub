@@ -2878,3 +2878,67 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
 
     });
 });
+
+
+// =====================================
+// CODE CHECKER — LOCAL, NON-EXECUTING VALIDATION
+// User code is parsed/checked only; it is never run.
+// =====================================
+document.querySelectorAll('[data-tool="codechecker"]').forEach(button => {
+    button.addEventListener('click', () => {
+        showTool('Code Checker', `
+            <p class="field-help">Paste your code, choose its type, and run a basic check. Your code is checked in this browser and is never executed by this tool.</p>
+            <label class="field-label" for="codeCheckType">Code type</label>
+            <select id="codeCheckType" class="field-input">
+                <option value="javascript">JavaScript</option>
+                <option value="json">JSON</option>
+                <option value="html">HTML</option>
+                <option value="css">CSS</option>
+            </select>
+            <label class="field-label" for="codeCheckInput">Paste code</label>
+            <textarea id="codeCheckInput" class="field-input" rows="12" spellcheck="false" placeholder="Paste your code here..."></textarea>
+            <div class="studio-two" style="margin-top:12px;">
+                <button type="button" class="action-btn" id="runCodeCheck">Check Code</button>
+                <button type="button" class="action-btn" id="clearCodeCheck">Clear</button>
+            </div>
+            <div id="codeCheckResult" class="result" style="margin-top:14px;" aria-live="polite">Your check result will appear here.</div>
+            <p class="field-help">Note: This is a basic browser-side checker, not a complete security audit, linter, or guarantee that code will work in every environment.</p>
+        `);
+
+        const type = document.getElementById('codeCheckType');
+        const input = document.getElementById('codeCheckInput');
+        const result = document.getElementById('codeCheckResult');
+        document.getElementById('runCodeCheck').addEventListener('click', () => {
+            const code = input.value;
+            if (!code.trim()) {
+                result.textContent = 'Please paste some code first.';
+                return;
+            }
+            try {
+                if (type.value === 'json') {
+                    JSON.parse(code);
+                    result.textContent = '✓ Valid JSON syntax.';
+                } else if (type.value === 'javascript') {
+                    // Compile for syntax validation only. Never invoke or execute the code.
+                    new Function(code);
+                    result.textContent = '✓ JavaScript syntax looks valid. The code was not executed.';
+                } else if (type.value === 'html') {
+                    const doc = new DOMParser().parseFromString(code, 'text/html');
+                    const parserErrors = doc.querySelectorAll('parsererror');
+                    if (parserErrors.length) throw new Error('The HTML parser reported an error.');
+                    result.textContent = '✓ HTML was parsed by the browser. Elements detected: ' + doc.body.querySelectorAll('*').length + '. Browsers may automatically repair malformed HTML, so this is a basic check.';
+                } else if (type.value === 'css') {
+                    const sheet = new CSSStyleSheet();
+                    sheet.replaceSync(code);
+                    result.textContent = '✓ CSS parsed successfully by this browser.';
+                }
+            } catch (error) {
+                result.textContent = '✗ Check failed: ' + (error && error.message ? error.message : 'Invalid syntax.');
+            }
+        });
+        document.getElementById('clearCodeCheck').addEventListener('click', () => {
+            input.value = '';
+            result.textContent = 'Code cleared. Paste code to check again.';
+        });
+    });
+});
