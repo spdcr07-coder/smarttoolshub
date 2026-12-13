@@ -658,9 +658,10 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
                     <button class="action-btn" id="alternateCase" type="button">aLtErNaTe cAsE</button>
                     <button class="action-btn" id="inverseCase" type="button">iNVERSE cASE</button>
                 </div>
-                <div class="case-actions">
-                    <button class="action-btn" id="copyCase" type="button">Copy Converted Text</button>
-                    <button class="action-btn" id="clearCase" type="button">Clear All</button>
+                <div class="case-final-actions">
+                    <h4>Final Actions</h4>
+                    <button class="action-btn" id="copyCase" type="button">📋 Copy Converted Text</button>
+                    <button class="action-btn" id="clearCase" type="button">✖ Clear All</button>
                 </div>
                 <small id="caseStatus" class="field-help" aria-live="polite">Choose a case style to convert your text.</small>
             `);
