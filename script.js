@@ -1119,6 +1119,11 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
             </optgroup>
             <option value="custom">Custom Size</option>
             </select>
+            <div id="studioCustomSizeFields" class="studio-two" hidden>
+                <div><label class="field-label" for="studioCustomWidth">Custom width (320–3000 px)</label><input id="studioCustomWidth" type="number" min="320" max="3000" step="1" value="1280"></div>
+                <div><label class="field-label" for="studioCustomHeight">Custom height (320–3000 px)</label><input id="studioCustomHeight" type="number" min="320" max="3000" step="1" value="720"></div>
+            </div>
+            <small id="studioCustomSizeHint" class="field-hint" hidden>Enter your own canvas dimensions. These are used for all three downloadable previews.</small>
             <label class="field-label" for="studioPrompt">Describe your design</label>
             <textarea id="studioPrompt" placeholder="Example: A dramatic travel video about the beautiful mountains of Pakistan"></textarea>
             <label class="field-label" for="studioImage">Upload an image (optional)</label>
@@ -1265,6 +1270,15 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
         `);
 
         const platform = document.getElementById('studioPlatform');
+        const customSizeFields = document.getElementById('studioCustomSizeFields');
+        const customSizeHint = document.getElementById('studioCustomSizeHint');
+        const updateCustomSizeVisibility = () => {
+            const visible = platform.value === 'custom';
+            customSizeFields.hidden = !visible;
+            customSizeHint.hidden = !visible;
+        };
+        platform.addEventListener('change', updateCustomSizeVisibility);
+        updateCustomSizeVisibility();
         const prompt = document.getElementById('studioPrompt');
         const imageInput = document.getElementById('studioImage');
         const logoInput = document.getElementById('studioLogo');
@@ -1711,10 +1725,10 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
             const selected = platform.value;
             let w, h;
             if (selected === 'custom') {
-                w = Number(window.prompt('Enter custom width in pixels (320–3000):','1280'));
-                h = Number(window.prompt('Enter custom height in pixels (320–3000):','720'));
+                w = Number(document.getElementById('studioCustomWidth').value);
+                h = Number(document.getElementById('studioCustomHeight').value);
                 if (!Number.isInteger(w) || !Number.isInteger(h) || w<320 || h<320 || w>3000 || h>3000) {
-                    status.textContent='Please enter valid dimensions between 320 and 3000.'; return;
+                    status.textContent='Please enter whole-number dimensions between 320 and 3000 pixels.'; return;
                 }
             } else [w,h] = sizes[selected];
 
