@@ -2274,7 +2274,37 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                             copyImage.textContent='Copy Image';
                         }
                     };
-                    downloadControls.append(downloadPng,downloadJpg,downloadWebp,copyImage);
+                    const shareImage=document.createElement('button');
+                    shareImage.className='action-btn'; shareImage.type='button'; shareImage.textContent='Share Image';
+                    shareImage.onclick=async()=>{
+                        if(!navigator.share){
+                            status.textContent='Image sharing is not supported in this browser. Please download the PNG and share it from your device.';
+                            return;
+                        }
+                        shareImage.disabled=true;
+                        shareImage.textContent='Preparing…';
+                        try{
+                            const blob=await new Promise(resolve=>previewCanvas.toBlob(resolve,'image/png'));
+                            if(!blob) throw new Error('Image could not be prepared.');
+                            const file=new File([blob],'smarttoolshub-'+concept.label.toLowerCase()+'.png',{type:'image/png'});
+                            if(!navigator.canShare || !navigator.canShare({files:[file]})){
+                                status.textContent='This browser cannot share image files directly. Please download the PNG and share it from your device.';
+                                return;
+                            }
+                            await navigator.share({files:[file],title:'SmartToolsHub Design',text:'Created with SmartToolsHub'});
+                            status.textContent='Share sheet opened successfully.';
+                        }catch(error){
+                            if(error.name==='AbortError'){
+                                status.textContent='Sharing was cancelled.';
+                            }else{
+                                status.textContent='Could not share this image. Please download the PNG and share it from your device.';
+                            }
+                        }finally{
+                            shareImage.disabled=false;
+                            shareImage.textContent='Share Image';
+                        }
+                    };
+                    downloadControls.append(downloadPng,downloadJpg,downloadWebp,copyImage,shareImage);
                     wrap.append(heading,previewCanvas,historyControls,downloadControls); previews.appendChild(wrap);
                 });
                 const downloadAllButton=document.createElement('button');
