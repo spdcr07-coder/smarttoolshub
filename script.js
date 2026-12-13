@@ -1238,58 +1238,118 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                 const text = headline || 'YOUR BIG IDEA';
                 const rtl = document.getElementById('studioDirection').value === 'rtl';
 
-                ['Professional','Cinematic','Creative'].forEach((label,index) => {
+                const textColor = document.getElementById('studioColor').value || '#ffffff';
+                const bgColor = document.getElementById('studioBg').value || '#172554';
+
+                const concepts = [
+                    { label:'Professional', mode:'professional', focalX:0.50, focalY:0.50 },
+                    { label:'Cinematic', mode:'cinematic', focalX:0.58, focalY:0.42 },
+                    { label:'Creative', mode:'creative', focalX:0.42, focalY:0.55 }
+                ];
+
+                concepts.forEach((concept,index) => {
                     const canvas = document.createElement('canvas');
                     canvas.width = w; canvas.height = h;
                     const ctx = canvas.getContext('2d');
+
+                    // Each concept uses a different crop and composition.
+                    ctx.fillStyle = bgColor;
+                    ctx.fillRect(0,0,w,h);
                     const scale = Math.max(w / artwork.width, h / artwork.height);
                     const dw = artwork.width * scale, dh = artwork.height * scale;
-                    ctx.drawImage(artwork, (w-dw)/2, (h-dh)/2, dw, dh);
-
-                    const gradient = ctx.createLinearGradient(0, index===1 ? h*.15 : h*.35, w, h);
-                    gradient.addColorStop(0, 'rgba(0,0,0,.08)');
-                    gradient.addColorStop(1, index===1 ? 'rgba(0,0,0,.78)' : 'rgba(0,0,0,.62)');
-                    ctx.fillStyle = gradient; ctx.fillRect(0,0,w,h);
+                    const offsetX = (w-dw) * concept.focalX;
+                    const offsetY = (h-dh) * concept.focalY;
+                    ctx.save();
+                    if (concept.mode === 'cinematic') ctx.filter = 'saturate(1.18) contrast(1.12)';
+                    if (concept.mode === 'creative') ctx.filter = 'saturate(1.35) contrast(1.08)';
+                    ctx.drawImage(artwork, offsetX, offsetY, dw, dh);
+                    ctx.restore();
 
                     const accent = index===0 ? '#62d8c4' : index===1 ? '#ffb347' : '#ff5c8a';
+                    const titleFont = Math.max(24, Math.round(w*(index===2 ? .075 : .065)));
+                    const subtitleFont = Math.max(16, Math.round(w*.026));
                     const alignRight = rtl || index===2;
                     const x = alignRight ? w*.92 : w*.08;
-                    ctx.textAlign = alignRight ? 'right' : 'left';
+                    const textAlign = alignRight ? 'right' : 'left';
+                    const titleWords = text.split(/\\s+/);
+                    const lines = [];
+                    let line = '';
+
+                    ctx.save();
                     ctx.direction = rtl ? 'rtl' : 'ltr';
-                    ctx.fillStyle = accent;
-                    ctx.fillRect(alignRight ? w*.72 : w*.08, h*.14, w*.20, Math.max(8,h*.012));
+                    ctx.textAlign = textAlign;
+                    ctx.textBaseline = 'alphabetic';
 
-                    ctx.fillStyle = '#ffffff';
-                    ctx.font = '800 ' + Math.round(w*.065) + 'px Arial';
-                    const words = text.split(/\s+/); let line = '', lines = [];
-                    words.forEach(word => {
-                        const test = line ? line + ' ' + word : word;
-                        if (ctx.measureText(test).width > w*.82 && line) { lines.push(line); line=word; }
-                        else line=test;
-                    });
-                    if (line) lines.push(line);
-                    const maxLines = Math.min(lines.length,4);
-                    const startY = index===1 ? h*.62 : h*.58;
-                    lines.slice(0,4).forEach((ln,i) => ctx.fillText(ln,x,startY+i*w*.078,w*.84));
-
-                    if (subtitle) {
-                        ctx.font = '500 ' + Math.round(w*.026) + 'px Arial';
-                        ctx.fillStyle = '#ffffff';
-                        ctx.fillText(subtitle,x,startY+maxLines*w*.078+h*.035,w*.82);
+                    if (concept.mode === 'professional') {
+                        // Clean editorial layout with a solid footer panel.
+                        ctx.fillStyle = 'rgba(5,18,38,.82)';
+                        ctx.fillRect(0,h*.57,w,h*.43);
+                        ctx.fillStyle = accent;
+                        ctx.fillRect(w*.08,h*.13,w*.16,Math.max(8,h*.012));
+                    } else if (concept.mode === 'cinematic') {
+                        // Full cinematic vignette and a lower title treatment.
+                        const shade = ctx.createLinearGradient(0,h*.25,0,h);
+                        shade.addColorStop(0,'rgba(0,0,0,0)');
+                        shade.addColorStop(.48,'rgba(0,0,0,.38)');
+                        shade.addColorStop(1,'rgba(0,0,0,.92)');
+                        ctx.fillStyle = shade;
+                        ctx.fillRect(0,0,w,h);
+                        ctx.fillStyle = accent;
+                        ctx.fillRect(w*.08,h*.76,w*.12,Math.max(8,h*.014));
+                    } else {
+                        // Bold diagonal panel and graphic accent.
+                        ctx.fillStyle = 'rgba(12,18,42,.84)';
+                        ctx.beginPath();
+                        if (alignRight) {
+                            ctx.moveTo(w*.32,0); ctx.lineTo(w,0); ctx.lineTo(w,h); ctx.lineTo(w*.12,h);
+                        } else {
+                            ctx.moveTo(0,0); ctx.lineTo(w*.72,0); ctx.lineTo(w*.88,h); ctx.lineTo(0,h);
+                        }
+                        ctx.closePath(); ctx.fill();
+                        ctx.fillStyle = accent;
+                        ctx.beginPath();
+                        ctx.arc(alignRight ? w*.86 : w*.14,h*.18,Math.max(24,w*.035),0,Math.PI*2);
+                        ctx.fill();
                     }
 
+                    ctx.font = '800 ' + titleFont + 'px Arial';
+                    titleWords.forEach(word => {
+                        const candidate = line ? line + ' ' + word : word;
+                        if (ctx.measureText(candidate).width > w*.78 && line) {
+                            lines.push(line); line = word;
+                        } else line = candidate;
+                    });
+                    if (line) lines.push(line);
+
+                    const visibleLines = lines.slice(0,4);
+                    const startY = concept.mode === 'cinematic' ? h*.70 : h*.69;
+                    ctx.fillStyle = textColor;
+                    visibleLines.forEach((ln,i) => {
+                        ctx.shadowColor = 'rgba(0,0,0,.45)';
+                        ctx.shadowBlur = Math.max(3,w*.006);
+                        ctx.fillText(ln,x,startY+i*titleFont*1.16,w*.82);
+                    });
+                    ctx.shadowBlur = 0;
+
+                    if (subtitle) {
+                        ctx.font = '500 ' + subtitleFont + 'px Arial';
+                        ctx.fillStyle = textColor;
+                        ctx.fillText(subtitle,x,startY+visibleLines.length*titleFont*1.16+subtitleFont*.8,w*.82);
+                    }
+
+                    ctx.font = '700 ' + Math.max(13,Math.round(w*.022)) + 'px Arial';
                     ctx.fillStyle = accent;
-                    ctx.font = '700 ' + Math.round(w*.022) + 'px Arial';
-                    ctx.fillText(label.toUpperCase(),x,h*.91);
+                    ctx.fillText(concept.label.toUpperCase(),x,h*.94);
+                    ctx.restore();
 
                     const wrap=document.createElement('div'); wrap.className='studio-preview';
-                    const heading=document.createElement('strong'); heading.textContent=label+' Layout';
+                    const heading=document.createElement('strong'); heading.textContent=concept.label+' Concept';
                     const previewCanvas=document.createElement('canvas');
                     previewCanvas.width=w; previewCanvas.height=h; previewCanvas.className='studio-canvas';
                     previewCanvas.getContext('2d').drawImage(canvas,0,0);
                     const download=document.createElement('button');
                     download.className='action-btn'; download.type='button'; download.textContent='Download PNG';
-                    download.onclick=()=>{const a=document.createElement('a');a.download='smarttoolshub-'+label.toLowerCase()+'.png';a.href=canvas.toDataURL('image/png');a.click();};
+                    download.onclick=()=>{const a=document.createElement('a');a.download='smarttoolshub-'+concept.label.toLowerCase()+'.png';a.href=canvas.toDataURL('image/png');a.click();};
                     wrap.append(heading,previewCanvas,download); previews.appendChild(wrap);
                 });
                 artwork.close();
