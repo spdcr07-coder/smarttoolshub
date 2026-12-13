@@ -1017,69 +1017,124 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
         if (tool === 'qr') {
 
             showTool('QR Code Generator', `
+                <label class="field-label" for="qrType">What do you want to turn into a QR code?</label>
+                <select id="qrType" class="field-input">
+                    <option value="youtube">YouTube Link</option>
+                    <option value="tiktok">TikTok Link</option>
+                    <option value="instagram">Instagram Link</option>
+                    <option value="facebook">Facebook Link</option>
+                    <option value="whatsapp">WhatsApp Link</option>
+                    <option value="telegram">Telegram Link</option>
+                    <option value="x">X (Twitter) Link</option>
+                    <option value="linkedin">LinkedIn Link</option>
+                    <option value="pinterest">Pinterest Link</option>
+                    <option value="snapchat">Snapchat Link</option>
+                    <option value="website">Website URL</option>
+                    <option value="text">Plain Text</option>
+                    <option value="phone">Phone Number</option>
+                </select>
 
-                <label class="field-label">
-                    Enter URL or Text
-                </label>
+                <label class="field-label" id="qrInputLabel" for="qrText">Paste your YouTube link</label>
+                <input id="qrText" class="field-input" type="text" placeholder="https://www.youtube.com/...">
 
+                <label class="field-label" for="qrSize">QR Code Size: <strong id="qrSizeValue">256 × 256 px</strong></label>
+                <input id="qrSize" class="field-input" type="range" min="128" max="1024" step="32" value="256">
 
-                <input
-                    id="qrText"
-                    placeholder="https://example.com"
-                >
-
-
-                <button
-                    class="action-btn"
-                    id="makeQr"
-                >
-                    Create QR Code
-                </button>
-
-
-                <div id="qrResult" class="result"></div>
-
+                <button class="action-btn" id="makeQr" type="button">Generate QR Code</button>
+                <div id="qrResult" class="qr-result" aria-live="polite"></div>
             `);
 
+            const qrType = document.getElementById('qrType');
+            const qrText = document.getElementById('qrText');
+            const qrLabel = document.getElementById('qrInputLabel');
+            const qrSize = document.getElementById('qrSize');
+            const qrSizeValue = document.getElementById('qrSizeValue');
+            const qrResult = document.getElementById('qrResult');
+
+            const qrModes = {
+                youtube: ['Paste your YouTube link', 'https://www.youtube.com/...'],
+                tiktok: ['Paste your TikTok link', 'https://www.tiktok.com/@...'],
+                instagram: ['Paste your Instagram link', 'https://www.instagram.com/...'],
+                facebook: ['Paste your Facebook link', 'https://www.facebook.com/...'],
+                whatsapp: ['Paste your WhatsApp link', 'https://wa.me/...'],
+                telegram: ['Paste your Telegram link', 'https://t.me/...'],
+                x: ['Paste your X profile or post link', 'https://x.com/...'],
+                linkedin: ['Paste your LinkedIn link', 'https://www.linkedin.com/...'],
+                pinterest: ['Paste your Pinterest link', 'https://www.pinterest.com/...'],
+                snapchat: ['Paste your Snapchat link', 'https://www.snapchat.com/...'],
+                website: ['Enter your website URL', 'https://example.com'],
+                text: ['Enter any text', 'Type your text here...'],
+                phone: ['Enter phone number with country code', '+923001234567']
+            };
+
+            const updateQrMode = () => {
+                const mode = qrModes[qrType.value];
+                qrLabel.textContent = mode[0];
+                qrText.placeholder = mode[1];
+                qrText.type = 'text';
+                qrText.inputMode = qrType.value === 'phone' ? 'tel' : 'text';
+                qrText.value = '';
+                qrResult.replaceChildren();
+            };
+            qrType.addEventListener('change', updateQrMode);
+            qrSize.addEventListener('input', () => {
+                qrSizeValue.textContent = qrSize.value + ' × ' + qrSize.value + ' px';
+            });
 
             document.getElementById('makeQr').onclick = () => {
-
-                const v = document.getElementById('qrText')
-                    .value.trim();
-
-                const result = document.getElementById('qrResult');
-
-
-                if (!v) {
-
-                    result.textContent =
-                        'Please enter text or a link.';
-
+                const raw = qrText.value.trim();
+                const mode = qrType.value;
+                if (!raw) {
+                    qrResult.textContent = 'Please enter a link, text, or phone number first.';
                     return;
-
                 }
 
+                let payload = raw;
+                if (mode === 'phone') {
+                    const phone = raw.replace(/[\s().-]/g, '');
+                    if (!/^\+?[0-9]{7,15}$/.test(phone)) {
+                        qrResult.textContent = 'Enter a valid phone number with country code, for example +923001234567.';
+                        return;
+                    }
+                    payload = 'tel:' + phone;
+                } else if (mode !== 'text') {
+                    try {
+                        const parsed = new URL(raw);
+                        if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('Invalid protocol');
+                        payload = parsed.href;
+                    } catch {
+                        qrResult.textContent = 'Please enter a complete valid link beginning with https://';
+                        return;
+                    }
+                }
 
+                const size = Number(qrSize.value);
                 const img = document.createElement('img');
-
                 img.alt = 'Generated QR Code';
+                img.width = size;
+                img.height = size;
+                img.style.width = 'min(100%, ' + size + 'px)';
+                img.style.height = 'auto';
+                img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=' + size + 'x' + size + '&data=' + encodeURIComponent(payload);
 
-                img.width = 180;
-
-                img.height = 180;
-
-
-                img.src =
-                    'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data='
-                    + encodeURIComponent(v);
-
-
-                result.replaceChildren(img);
-
+                img.onload = () => {
+                    const download = document.createElement('a');
+                    download.className = 'action-btn qr-download';
+                    download.textContent = 'Download QR Code';
+                    download.href = img.src;
+                    download.target = '_blank';
+                    download.rel = 'noopener';
+                    download.setAttribute('download', 'smarttoolshub-qr-' + size + 'px.png');
+                    qrResult.replaceChildren(img, download);
+                };
+                img.onerror = () => {
+                    qrResult.textContent = 'QR Code could not be generated. Please check your internet connection and try again.';
+                };
+                qrResult.textContent = 'Generating your QR Code...';
+                qrResult.appendChild(img);
             };
 
         }
-
 
 
         // =====================================
