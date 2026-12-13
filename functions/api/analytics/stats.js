@@ -17,10 +17,15 @@ export async function onRequestGet({ env }) {
        WHERE usage_day >= date('now', '-29 days')
        GROUP BY usage_day ORDER BY day DESC LIMIT 30`
     ).all();
+    const totalResult = await env.DB.prepare(
+      `SELECT COALESCE(SUM(opens), 0) AS total
+       FROM tool_daily_usage
+       WHERE usage_day >= date('now', '-29 days')`
+    ).first();
     const tools = toolsResult.results || [];
     const days = daysResult.results || [];
     return json({
-      total: tools.reduce((sum, item) => sum + Number(item.opens || 0), 0),
+      total: Number(totalResult?.total || 0),
       activeTools: tools.length,
       tools,
       days
