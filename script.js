@@ -780,6 +780,8 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
                         <label class="field-label">Generated YouTube Titles</label>
                         <div id="textResult" class="result" aria-live="polite">Your title ideas will appear here</div>
                         <span id="copyTitleStatus" role="status" aria-live="polite"></span>
+                        <label class="field-label" for="descriptionTitleSelect">Select a title to create its matching description</label>
+                        <select id="descriptionTitleSelect" class="field-input"></select>
 
                         <label class="field-label">YouTube Description (approximately 1,000 words)</label>
                         <textarea id="descriptionResult" class="result" rows="18" readonly placeholder="Your video description will appear here"></textarea>
@@ -872,9 +874,33 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
                         `A FINAL REMINDER\nBefore publishing, read the complete description once more. Check spelling, chapter times, links, names, credits, and any factual statements. Make sure you have permission to use any third-party images, music, clips, or other material included in the video. Replace the suggested chapter placeholders with real timestamps, and remove any guidance text that is not meant for viewers. A careful final review makes the description more accurate and useful.`
                     ];
 
-                    document.getElementById('descriptionResult').value = sections.join('\n\n');
+                    const titleSelect = document.getElementById('descriptionTitleSelect');
+                    titleSelect.replaceChildren();
+                    titles.forEach((title, index) => {
+                        const option = document.createElement('option');
+                        option.value = String(index);
+                        option.textContent = title;
+                        titleSelect.appendChild(option);
+                    });
+
+                    const descriptionAngles = [
+                        'beginner-friendly step-by-step overview, explaining the foundations and helping a new viewer get started',
+                        'experience-led story, focusing on what was tried, what was learned, and the key takeaways',
+                        'practical tips and useful recommendations, organised so viewers can quickly understand the most important points',
+                        'complete and structured guide, moving from the basic ideas toward a clearer overall understanding',
+                        'essential facts and important things to know, highlighting useful points and common questions'
+                    ];
+                    const renderSelectedDescription = () => {
+                        const selectedIndex = Number(titleSelect.value) || 0;
+                        const selectedTitle = titles[selectedIndex] || titles[0];
+                        const angle = descriptionAngles[selectedIndex] || descriptionAngles[0];
+                        const selectedIntro = `VIDEO TITLE: ${selectedTitle}\n\nThis video is built around the title “${selectedTitle}”. It takes a ${angle} related to ${topic}. The description below is aligned with this specific title. Review it before publishing and adjust any details to match the actual video.\n\n`;
+                        document.getElementById('descriptionResult').value = selectedIntro + sections.join('\n\n');
+                        document.getElementById('copyDescriptionStatus').textContent = '';
+                    };
+                    titleSelect.onchange = renderSelectedDescription;
+                    renderSelectedDescription();
                     document.getElementById('copyTitleStatus').textContent = '';
-                    document.getElementById('copyDescriptionStatus').textContent = '';
                 } else {
                     output.textContent = topic.split(/\\s+/)
                         .map(word => '#' + word.replace(/[^\\p{L}\\p{N}]/gu, ''))
