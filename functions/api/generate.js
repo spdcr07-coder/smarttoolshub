@@ -83,13 +83,16 @@ export async function onRequestPost({ request, env }) {
 
     if (!result) throw new Error("Empty image response");
 
+    if (typeof result.image !== "string") throw new Error("Invalid image response");
+    const binary = atob(result.image);
+    const imageBytes = Uint8Array.from(binary, character => character.charCodeAt(0));
     const headers = new Headers({
-      "Content-Type": "image/png",
+      "Content-Type": "image/jpeg",
       "Cache-Control": "no-store",
       "X-Design-Daily-Remaining": String(DAILY_IP_LIMIT - reservation.successful_designs)
     });
 
-    return new Response(result, { status: 200, headers });
+    return new Response(imageBytes, { status: 200, headers });
   } catch (error) {
     // Failed generations do not consume the user's daily design allowance.
     await env.DB.prepare(
