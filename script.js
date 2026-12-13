@@ -796,6 +796,7 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
 
 
                     <div class="result" id="textResult"></div>
+                    ${tool === 'title' ? '<button class="action-btn" id="copyGeneratedText" type="button">Copy All Titles</button><span id="copyTitleStatus" role="status" aria-live="polite"></span>' : ''}
 
                 `
 
@@ -860,6 +861,36 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
                     result;
 
             };
+
+            if (tool === 'title') {
+                document.getElementById('copyGeneratedText').onclick = async () => {
+                    const textToCopy = document.getElementById('textResult').textContent.trim();
+                    const status = document.getElementById('copyTitleStatus');
+                    if (!textToCopy) {
+                        status.textContent = 'Generate titles first.';
+                        return;
+                    }
+                    try {
+                        if (navigator.clipboard && window.isSecureContext) {
+                            await navigator.clipboard.writeText(textToCopy);
+                        } else {
+                            const copyArea = document.createElement('textarea');
+                            copyArea.value = textToCopy;
+                            copyArea.setAttribute('readonly', '');
+                            copyArea.style.position = 'fixed';
+                            copyArea.style.opacity = '0';
+                            document.body.appendChild(copyArea);
+                            copyArea.select();
+                            const copied = document.execCommand('copy');
+                            copyArea.remove();
+                            if (!copied) throw new Error('Copy unavailable');
+                        }
+                        status.textContent = 'All titles copied!';
+                    } catch (error) {
+                        status.textContent = 'Copy failed. Please select and copy the titles manually.';
+                    }
+                };
+            }
 
         }
 
