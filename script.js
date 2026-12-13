@@ -1368,8 +1368,10 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
             });
             draftMediaData = project.media || null;
             draftLogoData = project.logo || null;
-            mediaImage = await loadDraftImage(draftMediaData);
-            logoImage = await loadDraftImage(draftLogoData);
+            try { mediaImage = await loadDraftImage(draftMediaData); }
+            catch (error) { mediaImage = null; draftStatus.textContent = 'Project settings restored, but its saved image could not be loaded. Please upload that image again.'; }
+            try { logoImage = await loadDraftImage(draftLogoData); }
+            catch (error) { logoImage = null; draftStatus.textContent = 'Project settings restored, but its saved logo could not be loaded. Please upload that logo again.'; }
             saveStudioDraft();
             draftStatus.textContent = 'Project "' + project.name + '" opened. Generate previews to continue.';
             status.textContent = 'Project settings and saved images restored.';
@@ -1441,7 +1443,13 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
             try {
                 if (!/\.json$/i.test(file.name)) throw new Error('extension');
                 if (file.size > 3 * 1024 * 1024) throw new Error('size');
-                const payload = JSON.parse(await file.text());
+                const jsonText = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(String(reader.result || ''));
+                    reader.onerror = () => reject(new Error('read'));
+                    reader.readAsText(file);
+                });
+                const payload = JSON.parse(jsonText);
                 if (!payload || payload.app !== 'SmartToolsHub Design Studio' || payload.formatVersion !== 1 || !payload.project || typeof payload.project.fields !== 'object' || !payload.project.fields || Array.isArray(payload.project.fields)) throw new Error('format');
                 const safeImage = value => value == null || (typeof value === 'string' && value.length <= 1100000 && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(value));
                 if (!safeImage(payload.project.media) || !safeImage(payload.project.logo)) throw new Error('image');
@@ -1471,7 +1479,11 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                     ? 'This JSON file is too large. Please use a file under 3 MB.'
                     : error.message === 'extension'
                         ? 'Please select a file whose name ends in .json.'
-                        : 'Import failed. Please choose a valid SmartToolsHub Design Studio JSON file.';
+                        : error instanceof SyntaxError
+                            ? 'The selected file is not valid JSON. Please export a fresh project file.'
+                            : error.message === 'read'
+                                ? 'The file could not be read. Please choose it again from Downloads.'
+                                : 'Import failed. Check that this is a SmartToolsHub Design Studio export and that device storage has space.';
             } finally {
                 importProjectInput.value = '';
             }
