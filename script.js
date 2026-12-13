@@ -1133,6 +1133,13 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
             <div id="studioFrames" class="studio-frames"></div>
             <label class="field-label" for="studioHeadline">Main headline</label>
             <input id="studioHeadline" type="text" maxlength="90" placeholder="Your main title">
+            <label class="field-label" for="studioExtraText">Additional text layer (optional)</label>
+            <input id="studioExtraText" type="text" maxlength="80" placeholder="Add another line of text">
+            <div class="studio-two">
+                <div><label class="field-label" for="studioExtraColor">Extra text color</label><input id="studioExtraColor" type="color" value="#ffffff"></div>
+                <div><label class="field-label" for="studioExtraSize">Extra text size</label><input id="studioExtraSize" type="range" min="50" max="150" value="85"></div>
+            </div>
+            <small class="field-hint">After generating, drag the extra text directly on the preview to move it.</small>
             <label class="field-label" for="studioSub">Subtitle (optional)</label>
             <input id="studioSub" type="text" maxlength="120" placeholder="Supporting text">
             <label class="field-label" for="studioTextPosition">Headline position</label>
@@ -1594,10 +1601,70 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                     const heading=document.createElement('strong'); heading.textContent=concept.label+' Concept';
                     const previewCanvas=document.createElement('canvas');
                     previewCanvas.width=w; previewCanvas.height=h; previewCanvas.className='studio-canvas';
-                    previewCanvas.getContext('2d').drawImage(canvas,0,0);
+                    const previewCtx = previewCanvas.getContext('2d');
+                    const basePreview = document.createElement('canvas');
+                    basePreview.width = w; basePreview.height = h;
+                    basePreview.getContext('2d').drawImage(canvas,0,0);
+                    const extraText = document.getElementById('studioExtraText').value.trim();
+                    const extraColor = document.getElementById('studioExtraColor').value || '#ffffff';
+                    const extraSize = Number(document.getElementById('studioExtraSize').value || 85) / 100;
+                    let extraX = w * .5, extraY = h * .84, draggingExtra = false;
+                    const drawInteractivePreview = () => {
+                        previewCtx.clearRect(0,0,w,h);
+                        previewCtx.drawImage(basePreview,0,0);
+                        if (extraText) {
+                            const extraFontPx = Math.max(18,Math.round(w*.052*extraSize));
+                            previewCtx.save();
+                            previewCtx.font = '800 ' + extraFontPx + 'px ' + fontFamily;
+                            previewCtx.textAlign = 'center';
+                            previewCtx.textBaseline = 'middle';
+                            previewCtx.fillStyle = extraColor;
+                            previewCtx.shadowColor = 'rgba(0,0,0,.75)';
+                            previewCtx.shadowBlur = Math.max(4,w*.008);
+                            previewCtx.lineWidth = Math.max(2,w*.003);
+                            previewCtx.strokeStyle = 'rgba(0,0,0,.65)';
+                            previewCtx.strokeText(extraText,extraX,extraY,w*.86);
+                            previewCtx.fillText(extraText,extraX,extraY,w*.86);
+                            previewCtx.restore();
+                        }
+                    };
+                    drawInteractivePreview();
+                    if (extraText) {
+                        previewCanvas.style.touchAction = 'none';
+                        previewCanvas.style.cursor = 'grab';
+                        const getCanvasPoint = event => {
+                            const rect = previewCanvas.getBoundingClientRect();
+                            return {
+                                x:(event.clientX-rect.left)*w/rect.width,
+                                y:(event.clientY-rect.top)*h/rect.height
+                            };
+                        };
+                        previewCanvas.addEventListener('pointerdown', event => {
+                            const p = getCanvasPoint(event);
+                            if (Math.abs(p.x-extraX) < w*.44 && Math.abs(p.y-extraY) < h*.09) {
+                                draggingExtra = true;
+                                previewCanvas.setPointerCapture(event.pointerId);
+                                previewCanvas.style.cursor = 'grabbing';
+                                event.preventDefault();
+                            }
+                        });
+                        previewCanvas.addEventListener('pointermove', event => {
+                            if (!draggingExtra) return;
+                            const p = getCanvasPoint(event);
+                            extraX = Math.max(w*.06,Math.min(w*.94,p.x));
+                            extraY = Math.max(h*.06,Math.min(h*.94,p.y));
+                            drawInteractivePreview();
+                        });
+                        const stopDragging = () => {
+                            draggingExtra = false;
+                            previewCanvas.style.cursor = 'grab';
+                        };
+                        previewCanvas.addEventListener('pointerup',stopDragging);
+                        previewCanvas.addEventListener('pointercancel',stopDragging);
+                    }
                     const download=document.createElement('button');
                     download.className='action-btn'; download.type='button'; download.textContent='Download PNG';
-                    download.onclick=()=>{const a=document.createElement('a');a.download='smarttoolshub-'+concept.label.toLowerCase()+'.png';a.href=canvas.toDataURL('image/png');a.click();};
+                    download.onclick=()=>{const a=document.createElement('a');a.download='smarttoolshub-'+concept.label.toLowerCase()+'.png';a.href=previewCanvas.toDataURL('image/png');a.click();};
                     wrap.append(heading,previewCanvas,download); previews.appendChild(wrap);
                 });
                 artwork.close();
