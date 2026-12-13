@@ -797,9 +797,9 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
                         <button class="action-btn" id="copyDescription" type="button">Copy Description</button>
                         <span id="copyDescriptionStatus" role="status" aria-live="polite"></span>
                     ` : `
-                        <label class="field-label">Generated Hashtags</label>
-                        <div class="result" id="textResult" aria-live="polite">Your hashtags will appear here</div>
-                        <button class="action-btn" id="copyAllHashtags" type="button">Copy All Hashtags</button>
+                        <label class="field-label">All Generated Hashtags (together)</label>
+                        <div class="result" id="textResult" aria-live="polite">Your hashtags will appear together here</div>
+                        <button class="action-btn" id="copyAllHashtags" type="button">Copy Hashtags</button>
                         <span id="copyHashtagStatus" role="status" aria-live="polite"></span>
                         <label class="field-label">Platform Caption / Description</label>
                         <textarea id="hashtagDescription" class="result" rows="10" readonly placeholder="Your caption will appear here"></textarea>
@@ -904,18 +904,18 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
                     document.getElementById('copyDescriptionStatus').textContent='';
                 } else {
                     const hashtagRules = {
-                        youtube:{name:'YouTube',limit:15,desc:5000,tags:['YouTube','YouTubeShorts','VideoCreator','Subscribe']},
-                        instagram:{name:'Instagram',limit:30,desc:2200,tags:['Instagram','InstaDaily','Reels','ExplorePage']},
-                        facebook:{name:'Facebook',limit:15,desc:1000,tags:['Facebook','Community','Trending','Share']},
-                        tiktok:{name:'TikTok',limit:10,desc:2200,tags:['TikTok','ForYou','FYP','TikTokVideo']},
-                        x:{name:'X',limit:5,desc:280,tags:['X','Trending','Discussion']},
+                        youtube:{name:'YouTube',limit:5,desc:5000,tags:['YouTube','YouTubeShorts','VideoCreator','Subscribe']},
+                        instagram:{name:'Instagram',limit:5,desc:2200,tags:['Instagram','Reels','ExplorePage']},
+                        facebook:{name:'Facebook',limit:5,desc:1000,tags:['Facebook','Community','Trending']},
+                        tiktok:{name:'TikTok',limit:5,desc:2200,tags:['TikTok','ForYou','FYP','TikTokVideo']},
+                        x:{name:'X',limit:2,desc:280,tags:['X','Discussion']},
                         reddit:{name:'Reddit',limit:5,desc:5000,tags:['Reddit','Discussion','Community']},
-                        pinterest:{name:'Pinterest',limit:20,desc:500,tags:['Pinterest','Ideas','Inspiration','DIY']},
-                        linkedin:{name:'LinkedIn',limit:5,desc:3000,tags:['LinkedIn','Professional','Career','Learning']},
-                        threads:{name:'Threads',limit:10,desc:500,tags:['Threads','Conversation','Community']},
-                        whatsapp:{name:'WhatsApp Status',limit:10,desc:700,tags:['WhatsAppStatus','Status','Share']},
+                        pinterest:{name:'Pinterest',limit:5,desc:500,tags:['Pinterest','Ideas','Inspiration']},
+                        linkedin:{name:'LinkedIn',limit:5,desc:3000,tags:['LinkedIn','Professional','Career']},
+                        threads:{name:'Threads',limit:5,desc:500,tags:['Threads','Conversation','Community']},
+                        whatsapp:{name:'WhatsApp Status',limit:5,desc:700,tags:['WhatsAppStatus','Status','Share']},
                         snapchat:{name:'Snapchat',limit:5,desc:250,tags:['Snapchat','SnapStory','Daily']},
-                        rednote:{name:'RedNote',limit:10,desc:1000,tags:['RedNote','Lifestyle','Inspiration']}
+                        rednote:{name:'RedNote',limit:5,desc:1000,tags:['RedNote','Lifestyle','Inspiration']}
                     };
                     const key=document.getElementById('socialPlatformSelect').value;
                     const rule=hashtagRules[key]||hashtagRules.youtube;
@@ -923,15 +923,7 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
                     const topicTags=cleanWords.map(word=>'#'+word);
                     const tags=[...new Set([...topicTags,...rule.tags.map(tag=>'#'+tag)])].slice(0,rule.limit);
                     const tagStatus=document.getElementById('copyHashtagStatus');
-                    output.replaceChildren();
-                    tags.forEach((tag,index)=>{
-                        const card=document.createElement('div'); card.className='title-result-item';
-                        card.style.cssText='display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px;margin:8px 0;border:1px solid var(--border-color, #ddd);border-radius:8px;';
-                        const label=document.createElement('span'); label.textContent=tag; label.style.cssText='flex:1;min-width:120px;overflow-wrap:anywhere;';
-                        const button=document.createElement('button'); button.type='button'; button.className='action-btn'; button.textContent='Copy Hashtag '+(index+1);
-                        button.addEventListener('click',()=>copyText(tag,tagStatus));
-                        card.append(label,button); output.appendChild(card);
-                    });
+                    output.textContent=tags.join(' ');
                     document.getElementById('platformLimitInfo').textContent=rule.name+': up to '+rule.limit+' suggested hashtags. This is a conservative working target, not a guaranteed platform limit.';
                     const caption='Explore '+topic+' with this post. Find helpful ideas, useful information and relevant details about the topic. Save this post or share your thoughts with the community.\\n\\n'+tags.join(' ');
                     const fitCaption=caption.length>rule.desc?caption.slice(0,Math.max(0,rule.desc-1)).trimEnd()+'…':caption;
@@ -946,8 +938,7 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
                     copyText(document.getElementById('descriptionResult').value, document.getElementById('copyDescriptionStatus'));
             } else {
                 document.getElementById('copyAllHashtags').onclick = () => {
-                    const tags=Array.from(document.querySelectorAll('#textResult .title-result-item span')).map(el=>el.textContent);
-                    copyText(tags.join(' '),document.getElementById('copyHashtagStatus'));
+                    copyText(document.getElementById('textResult').textContent,document.getElementById('copyHashtagStatus'));
                 };
                 document.getElementById('copyHashtagDescription').onclick = () =>
                     copyText(document.getElementById('hashtagDescription').value,document.getElementById('copyHashtagDescriptionStatus'));
