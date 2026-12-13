@@ -644,43 +644,87 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
         if (tool === 'case') {
 
             showTool('Text Case Converter', `
+                <label class="field-label" for="caseText">Enter or paste your text</label>
+                <textarea id="caseText" class="field-input" rows="6" placeholder="Type or paste your text here..."></textarea>
 
-                <textarea
-                    id="caseText"
-                    placeholder="Enter text"
-                ></textarea>
+                <label class="field-label" for="caseResult">Converted text</label>
+                <textarea id="caseResult" class="field-input" rows="6" placeholder="Your converted text will appear here..." readonly></textarea>
 
-
-                <button class="action-btn" id="upperCase">
-                    UPPERCASE
-                </button>
-
-
-                <button class="action-btn" id="lowerCase">
-                    lowercase
-                </button>
-
+                <div class="case-actions">
+                    <button class="action-btn" id="upperCase" type="button">UPPERCASE</button>
+                    <button class="action-btn" id="lowerCase" type="button">lowercase</button>
+                    <button class="action-btn" id="titleCase" type="button">Title Case</button>
+                    <button class="action-btn" id="sentenceCase" type="button">Sentence case</button>
+                    <button class="action-btn" id="alternateCase" type="button">aLtErNaTe cAsE</button>
+                    <button class="action-btn" id="inverseCase" type="button">iNVERSE cASE</button>
+                </div>
+                <div class="case-actions">
+                    <button class="action-btn" id="copyCase" type="button">Copy Converted Text</button>
+                    <button class="action-btn" id="clearCase" type="button">Clear All</button>
+                </div>
+                <small id="caseStatus" class="field-help" aria-live="polite">Choose a case style to convert your text.</small>
             `);
 
-
             const caseText = document.getElementById('caseText');
-
-
-            document.getElementById('upperCase').onclick = () => {
-
-                caseText.value = caseText.value.toUpperCase();
-
+            const caseResult = document.getElementById('caseResult');
+            const caseStatus = document.getElementById('caseStatus');
+            const convertCase = converter => {
+                const source = caseText.value;
+                caseResult.value = converter(source);
+                caseStatus.textContent = source.trim() ? 'Text converted successfully.' : 'Enter some text first.';
+            };
+            const titleCase = value => value.toLowerCase().replace(/\b([\p{L}\p{N}])/gu, char => char.toUpperCase());
+            const sentenceCase = value => {
+                let atSentenceStart = true;
+                return value.toLowerCase().replace(/[\p{L}\p{N}]+|[.!?]+/gu, token => {
+                    if (/^[.!?]+$/.test(token)) {
+                        atSentenceStart = true;
+                        return token;
+                    }
+                    if (atSentenceStart) {
+                        atSentenceStart = false;
+                        return token.charAt(0).toUpperCase() + token.slice(1);
+                    }
+                    return token;
+                });
             };
 
-
-            document.getElementById('lowerCase').onclick = () => {
-
-                caseText.value = caseText.value.toLowerCase();
-
+            document.getElementById('upperCase').onclick = () => convertCase(value => value.toUpperCase());
+            document.getElementById('lowerCase').onclick = () => convertCase(value => value.toLowerCase());
+            document.getElementById('titleCase').onclick = () => convertCase(titleCase);
+            document.getElementById('sentenceCase').onclick = () => convertCase(sentenceCase);
+            document.getElementById('alternateCase').onclick = () => convertCase(value => {
+                let upper = false;
+                return [...value].map(char => {
+                    if (!/\p{L}/u.test(char)) return char;
+                    upper = !upper;
+                    return upper ? char.toUpperCase() : char.toLowerCase();
+                }).join('');
+            });
+            document.getElementById('inverseCase').onclick = () => convertCase(value => [...value].map(char =>
+                char === char.toUpperCase() ? char.toLowerCase() : char.toUpperCase()
+            ).join(''));
+            document.getElementById('copyCase').onclick = async () => {
+                if (!caseResult.value) {
+                    caseStatus.textContent = 'There is no converted text to copy.';
+                    return;
+                }
+                try {
+                    await navigator.clipboard.writeText(caseResult.value);
+                    caseStatus.textContent = 'Converted text copied.';
+                } catch {
+                    caseResult.focus();
+                    caseResult.select();
+                    caseStatus.textContent = 'Select the text and copy it manually.';
+                }
             };
-
+            document.getElementById('clearCase').onclick = () => {
+                caseText.value = '';
+                caseResult.value = '';
+                caseStatus.textContent = 'Both text boxes cleared.';
+                caseText.focus();
+            };
         }
-
 
 
         // =====================================
