@@ -1148,6 +1148,16 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                 <div><label class="field-label" for="studioExtraSize">Extra text size</label><input id="studioExtraSize" type="range" min="50" max="150" value="85"></div>
             </div>
             <small class="field-hint">After generating, drag the extra text directly on the preview to move it.</small>
+            <label class="field-label" for="studioActiveLayer">Select layer</label>
+            <select id="studioActiveLayer">
+                <option value="logo">Logo</option>
+                <option value="sticker">Sticker</option>
+                <option value="extra">Additional text</option>
+            </select>
+            <div class="studio-two">
+                <button type="button" class="action-btn" id="studioLayerForward">Bring forward ↑</button>
+                <button type="button" class="action-btn" id="studioLayerBackward">Send backward ↓</button>
+            </div>
             <label class="field-label" for="studioSub">Subtitle (optional)</label>
             <input id="studioSub" type="text" maxlength="120" placeholder="Supporting text">
             <label class="field-label" for="studioTextPosition">Headline position</label>
@@ -1602,17 +1612,16 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                     let logoY = logoPosition.startsWith('top') ? logoMargin : h-logoMargin-logoH;
                     let draggingLogo = false;
                     let extraX = w * .5, extraY = h * .84, draggingExtra = false;
-                    const drawInteractivePreview = () => {
-                        previewCtx.clearRect(0,0,w,h);
-                        previewCtx.drawImage(basePreview,0,0);
-                        if (logoBitmap) {
+                    const layerOrder = ['logo','sticker','extra'];
+                    const layerSelect = document.getElementById('studioActiveLayer');
+                    const drawLayer = layer => {
+                        if (layer === 'logo' && logoBitmap) {
                             previewCtx.save();
                             previewCtx.shadowColor = 'rgba(0,0,0,.45)';
                             previewCtx.shadowBlur = Math.max(4,w*.008);
                             previewCtx.drawImage(logoBitmap,logoX,logoY,logoW,logoH);
                             previewCtx.restore();
-                        }
-                        if (selectedSticker !== 'none') {
+                        } else if (layer === 'sticker' && selectedSticker !== 'none') {
                             previewCtx.save();
                             previewCtx.translate(stickerX,stickerY);
                             previewCtx.rotate(stickerRotation);
@@ -1623,8 +1632,7 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                             previewCtx.shadowBlur = Math.max(3,w*.006);
                             previewCtx.fillText(selectedSticker,0,0);
                             previewCtx.restore();
-                        }
-                        if (extraText) {
+                        } else if (layer === 'extra' && extraText) {
                             const extraFontPx = Math.max(18,Math.round(w*.052*extraSize));
                             previewCtx.save();
                             previewCtx.font = '800 ' + extraFontPx + 'px ' + fontFamily;
@@ -1640,8 +1648,27 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                             previewCtx.restore();
                         }
                     };
+                    const drawInteractivePreview = () => {
+                        previewCtx.clearRect(0,0,w,h);
+                        previewCtx.drawImage(basePreview,0,0);
+                        layerOrder.forEach(drawLayer);
+                    };
                     drawInteractivePreview();
-                    if (extraText) {
+                    document.getElementById('studioLayerForward').onclick = () => {
+                        const layer = layerSelect.value, index = layerOrder.indexOf(layer);
+                        if (index < layerOrder.length-1) {
+                            [layerOrder[index],layerOrder[index+1]] = [layerOrder[index+1],layerOrder[index]];
+                            drawInteractivePreview();
+                        }
+                    };
+                    document.getElementById('studioLayerBackward').onclick = () => {
+                        const layer = layerSelect.value, index = layerOrder.indexOf(layer);
+                        if (index > 0) {
+                            [layerOrder[index],layerOrder[index-1]] = [layerOrder[index-1],layerOrder[index]];
+                            drawInteractivePreview();
+                        }
+                    };
+                    if (extraText || logoBitmap || selectedSticker !== 'none') {
                         previewCanvas.style.touchAction = 'none';
                         previewCanvas.style.cursor = 'grab';
                         const getCanvasPoint = event => {
@@ -1675,7 +1702,7 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                             }
                         });
                         previewCanvas.addEventListener('pointermove', event => {
-                            if (!draggingExtra && !draggingLogo) return;
+                            if (!draggingExtra && !draggingLogo && !draggingSticker) return;
                             const p = getCanvasPoint(event);
                             if (draggingSticker) {
                                 stickerX = Math.max(stickerFontSize*.55,Math.min(w-stickerFontSize*.55,p.x));
