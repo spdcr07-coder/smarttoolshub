@@ -133,6 +133,61 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
 
         const tool = btn.dataset.tool;
 
+        // Count anonymous tool opens; do not send personal information.
+        fetch('/api/analytics/event', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tool })
+        }).catch(() => {});
+
+        if (tool === 'analytics') {
+            showTool('SmartToolsHub Usage Analytics', `
+                <p class="studio-note">Anonymous, aggregated tool-open counts from the last 30 days. No names, email addresses, or personal profiles are stored.</p>
+                <div id="analyticsSummary" class="result" aria-live="polite">Loading usage data…</div>
+                <div id="analyticsTop" class="studio-frames"></div>
+                <div id="analyticsDaily" class="studio-frames"></div>
+            `);
+            fetch('/api/analytics/stats')
+                .then(response => {
+                    if (!response.ok) throw new Error('Analytics data is not available yet.');
+                    return response.json();
+                })
+                .then(data => {
+                    const summary = document.getElementById('analyticsSummary');
+                    const top = document.getElementById('analyticsTop');
+                    const daily = document.getElementById('analyticsDaily');
+                    if (!summary || !top || !daily) return;
+                    summary.textContent = 'Total tool opens (last 30 days): ' + data.total + ' | Active tools: ' + data.activeTools;
+                    top.replaceChildren();
+                    const heading = document.createElement('strong');
+                    heading.textContent = 'Most-used tools';
+                    top.append(heading);
+                    if (!data.tools.length) {
+                        const empty = document.createElement('p');
+                        empty.textContent = 'No usage recorded yet. Open a tool and check again.';
+                        top.append(empty);
+                    }
+                    data.tools.forEach(item => {
+                        const row = document.createElement('p');
+                        row.textContent = item.tool + ': ' + item.opens + ' opens';
+                        top.append(row);
+                    });
+                    daily.replaceChildren();
+                    const dailyHeading = document.createElement('strong');
+                    dailyHeading.textContent = 'Daily activity';
+                    daily.append(dailyHeading);
+                    data.days.forEach(item => {
+                        const row = document.createElement('p');
+                        row.textContent = item.day + ': ' + item.opens + ' opens';
+                        daily.append(row);
+                    });
+                })
+                .catch(error => {
+                    const summary = document.getElementById('analyticsSummary');
+                    if (summary) summary.textContent = error.message + ' The database table may need setup.';
+                });
+            return;
+        }
 
         // =====================================
         // YOUTUBE THUMBNAIL MAKER
