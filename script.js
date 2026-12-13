@@ -1080,16 +1080,28 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
             <p class="studio-note">Create an editable social graphic. This beta uses templates and your uploaded media; AI artwork generation will be connected in a later stage.</p>
             <label class="field-label" for="studioPlatform">Platform / format</label>
             <select id="studioPlatform">
-                <option value="youtube">YouTube Thumbnail (1280 × 720)</option>
+                <optgroup label="YouTube">
+                <option value="youtube">YouTube Video Thumbnail (1280 × 720)</option>
                 <option value="shorts">YouTube Shorts Cover (1080 × 1920)</option>
-                <option value="instagram">Instagram Post (1080 × 1080)</option>
+            </optgroup>
+            <optgroup label="Instagram">
+                <option value="instagram">Instagram Feed Post (1080 × 1080)</option>
                 <option value="story">Instagram Story / Reel Cover (1080 × 1920)</option>
+            </optgroup>
+            <optgroup label="TikTok">
+                <option value="tiktok">TikTok Video Cover (1080 × 1920)</option>
+            </optgroup>
+            <optgroup label="X / Twitter">
+                <option value="xpost">X Post Image (1200 × 675)</option>
+                <option value="xheader">X Profile Header (1500 × 500)</option>
+            </optgroup>
+            <optgroup label="Other platforms">
                 <option value="facebook">Facebook Post (1200 × 630)</option>
-                <option value="tiktok">TikTok Cover (1080 × 1920)</option>
                 <option value="pinterest">Pinterest Pin (1000 × 1500)</option>
                 <option value="linkedin">LinkedIn Post (1200 × 1200)</option>
                 <option value="telegram">Telegram Post (1280 × 720)</option>
-                <option value="custom">Custom Size</option>
+            </optgroup>
+            <option value="custom">Custom Size</option>
             </select>
             <label class="field-label" for="studioPrompt">Describe your design</label>
             <textarea id="studioPrompt" placeholder="Example: A dramatic travel video about the beautiful mountains of Pakistan"></textarea>
@@ -1132,6 +1144,7 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
         const sizes = {
             youtube:[1280,720], shorts:[1080,1920], instagram:[1080,1080],
             story:[1080,1920], facebook:[1200,630], tiktok:[1080,1920],
+            xpost:[1200,675], xheader:[1500,500],
             pinterest:[1000,1500], linkedin:[1200,1200], telegram:[1280,720]
         };
 
