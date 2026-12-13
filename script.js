@@ -1078,6 +1078,22 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
     button.addEventListener('click', () => {
         showTool('AI Design Studio — Beta', `
             <p class="studio-note">Generate a background from a text prompt, or use your own uploaded image / selected video frame. Then choose from three editable text layouts.</p>
+            <label class="field-label" for="studioTemplateSelect">Quick start template</label>
+            <div class="studio-two">
+                <select id="studioTemplateSelect" aria-label="Choose a design template">
+                    <option value="">Choose a template</option>
+                    <option value="youtube">YouTube Thumbnail — 1280 × 720</option>
+                    <option value="instagram">Instagram Post — 1080 × 1080</option>
+                    <option value="story">Instagram Story — 1080 × 1920</option>
+                    <option value="tiktok">TikTok Cover — 1080 × 1920</option>
+                    <option value="facebook">Facebook Post — 1200 × 630</option>
+                    <option value="pinterest">Pinterest Pin — 1000 × 1500</option>
+                    <option value="linkedin">LinkedIn Post — 1200 × 1200</option>
+                    <option value="shorts">YouTube Shorts Cover — 1080 × 1920</option>
+                </select>
+                <button class="action-btn" id="studioApplyTemplate" type="button">Apply template</button>
+            </div>
+            <small class="field-hint">Templates apply editable layout presets only. They do not generate AI artwork or use AI quota. You can customize everything afterwards.</small>
             <label class="field-label" for="studioPlatform">Platform / format</label>
             <select id="studioPlatform">
                 <optgroup label="YouTube">
@@ -1303,6 +1319,43 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                 }
             }, 350);
         };
+        const studioTemplates = {
+            youtube: { platform:'youtube', headline:'YOUR BIG TITLE', sub:'Watch now', textPosition:'middle', subtitlePosition:'bottom', textSize:112, subtitleSize:92, lineSpacing:108, style:'cinematic', font:'bold', panel:'banner', decoration:'frame', bg:'#172554', color:'#ffffff', direction:'ltr' },
+            instagram: { platform:'instagram', headline:'YOUR CREATIVE IDEA', sub:'A moment worth sharing', textPosition:'bottom', subtitlePosition:'below', textSize:96, subtitleSize:82, lineSpacing:116, style:'creative', font:'modern', panel:'glass', decoration:'circle', bg:'#6d28d9', color:'#ffffff', direction:'ltr' },
+            story: { platform:'story', headline:'YOUR STORY', sub:'Add your message here', textPosition:'middle', subtitlePosition:'below', textSize:104, subtitleSize:88, lineSpacing:112, style:'creative', font:'bold', panel:'glass', decoration:'spark', bg:'#7c3aed', color:'#ffffff', direction:'ltr' },
+            tiktok: { platform:'tiktok', headline:'WATCH THIS!', sub:'Follow for more', textPosition:'middle', subtitlePosition:'bottom', textSize:112, subtitleSize:90, lineSpacing:108, style:'creative', font:'bold', panel:'pill', decoration:'spark', bg:'#111827', color:'#ffffff', direction:'ltr' },
+            facebook: { platform:'facebook', headline:'YOUR UPDATE', sub:'Share the details', textPosition:'middle', subtitlePosition:'bottom', textSize:100, subtitleSize:86, lineSpacing:116, style:'professional', font:'modern', panel:'banner', decoration:'circle', bg:'#1e40af', color:'#ffffff', direction:'ltr' },
+            pinterest: { platform:'pinterest', headline:'IDEAS TO INSPIRE', sub:'Save this for later', textPosition:'top', subtitlePosition:'bottom', textSize:100, subtitleSize:84, lineSpacing:112, style:'creative', font:'elegant', panel:'glass', decoration:'frame', bg:'#9f1239', color:'#ffffff', direction:'ltr' },
+            linkedin: { platform:'linkedin', headline:'YOUR PROFESSIONAL INSIGHT', sub:'A clear idea. A useful takeaway.', textPosition:'middle', subtitlePosition:'below', textSize:94, subtitleSize:80, lineSpacing:116, style:'professional', font:'modern', panel:'none', decoration:'frame', bg:'#164e63', color:'#ffffff', direction:'ltr' },
+            shorts: { platform:'shorts', headline:'SHORTS TITLE', sub:'Watch the full video', textPosition:'middle', subtitlePosition:'bottom', textSize:108, subtitleSize:88, lineSpacing:108, style:'cinematic', font:'bold', panel:'banner', decoration:'spark', bg:'#172554', color:'#ffffff', direction:'ltr' }
+        };
+        document.getElementById('studioApplyTemplate').onclick = () => {
+            const key = document.getElementById('studioTemplateSelect').value;
+            const preset = studioTemplates[key];
+            if (!preset) {
+                draftStatus.textContent = 'Please choose a template first.';
+                return;
+            }
+            const fields = {
+                studioPlatform:preset.platform, studioTextPosition:preset.textPosition,
+                studioSubtitlePosition:preset.subtitlePosition, studioTextSize:preset.textSize,
+                studioSubtitleSize:preset.subtitleSize, studioLineSpacing:preset.lineSpacing,
+                studioStyle:preset.style, studioFont:preset.font, studioTextPanel:preset.panel,
+                studioDecoration:preset.decoration, studioBg:preset.bg, studioColor:preset.color,
+                studioSubtitleColor:preset.color, studioDirection:preset.direction
+            };
+            Object.entries(fields).forEach(([id,value]) => {
+                const el = document.getElementById(id);
+                if (el) el.value = String(value);
+            });
+            const headline = document.getElementById('studioHeadline');
+            const subtitle = document.getElementById('studioSub');
+            if (!headline.value.trim() || /^(YOUR |SHORTS TITLE)/i.test(headline.value.trim())) headline.value = preset.headline;
+            if (!subtitle.value.trim() || /^(Watch now|Add your message here|Follow for more|Share the details|Save this for later|A clear idea|Watch the full video)/i.test(subtitle.value.trim())) subtitle.value = preset.sub;
+            saveStudioDraft();
+            draftStatus.textContent = 'Template applied. Customize the text and design, then generate your previews.';
+        };
+
         const loadDraftImage = dataUrl => new Promise((resolve, reject) => {
             if (!dataUrl) return resolve(null);
             const img = new Image();
