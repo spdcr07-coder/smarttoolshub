@@ -2206,10 +2206,36 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                     historyControls.append(undoButton,redoButton);
                     refreshHistoryButtons();
 
-                    const download=document.createElement('button');
-                    download.className='action-btn'; download.type='button'; download.textContent='Download PNG';
-                    download.onclick=()=>{const a=document.createElement('a');a.download='smarttoolshub-'+concept.label.toLowerCase()+'.png';a.href=previewCanvas.toDataURL('image/png');a.click();};
-                    wrap.append(heading,previewCanvas,historyControls,download); previews.appendChild(wrap);
+                    const downloadControls=document.createElement('div');
+                    downloadControls.className='studio-two';
+                    const downloadPng=document.createElement('button');
+                    downloadPng.className='action-btn'; downloadPng.type='button'; downloadPng.textContent='Download PNG';
+                    downloadPng.onclick=()=>{
+                        const a=document.createElement('a');
+                        a.download='smarttoolshub-'+concept.label.toLowerCase()+'.png';
+                        a.href=previewCanvas.toDataURL('image/png');
+                        a.click();
+                    };
+                    const downloadJpg=document.createElement('button');
+                    downloadJpg.className='action-btn'; downloadJpg.type='button'; downloadJpg.textContent='Download JPG';
+                    downloadJpg.onclick=()=>{
+                        downloadJpg.disabled=true;
+                        downloadJpg.textContent='Preparing JPG…';
+                        previewCanvas.toBlob(blob=>{
+                            downloadJpg.disabled=false;
+                            downloadJpg.textContent='Download JPG';
+                            if(!blob){status.textContent='JPG export failed. Please try again.';return;}
+                            const url=URL.createObjectURL(blob);
+                            const a=document.createElement('a');
+                            a.download='smarttoolshub-'+concept.label.toLowerCase()+'.jpg';
+                            a.href=url;
+                            a.click();
+                            setTimeout(()=>URL.revokeObjectURL(url),1500);
+                            status.textContent='JPG image downloaded successfully.';
+                        },'image/jpeg',0.92);
+                    };
+                    downloadControls.append(downloadPng,downloadJpg);
+                    wrap.append(heading,previewCanvas,historyControls,downloadControls); previews.appendChild(wrap);
                 });
                 artwork.close();
                 if (logoBitmap) logoBitmap.close();
