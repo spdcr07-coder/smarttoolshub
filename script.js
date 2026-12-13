@@ -778,8 +778,7 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
 
                     ${tool === 'title' ? `
                         <label class="field-label">Generated YouTube Titles</label>
-                        <textarea id="textResult" class="result" rows="5" readonly placeholder="Your title ideas will appear here"></textarea>
-                        <button class="action-btn" id="copyGeneratedText" type="button">Copy All Titles</button>
+                        <div id="textResult" class="result" aria-live="polite">Your title ideas will appear here</div>
                         <span id="copyTitleStatus" role="status" aria-live="polite"></span>
 
                         <label class="field-label">YouTube Description (approximately 1,000 words)</label>
@@ -836,7 +835,22 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
                         `The Ultimate ${topic} Guide`,
                         `${topic}: Important Tips, Ideas and Things to Know`
                     ];
-                    output.value = titles.join('\n');
+                    output.replaceChildren();
+                    titles.forEach((title, index) => {
+                        const card = document.createElement('div');
+                        card.className = 'title-result-item';
+                        card.style.cssText = 'display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px;margin:8px 0;border:1px solid var(--border-color, #ddd);border-radius:8px;';
+                        const text = document.createElement('span');
+                        text.textContent = title;
+                        text.style.cssText = 'flex:1;min-width:180px;overflow-wrap:anywhere;';
+                        const button = document.createElement('button');
+                        button.type = 'button';
+                        button.className = 'action-btn';
+                        button.textContent = 'Copy Title ' + (index + 1);
+                        button.addEventListener('click', () => copyText(title, document.getElementById('copyTitleStatus')));
+                        card.append(text, button);
+                        output.appendChild(card);
+                    });
 
                     const sections = [
                         `Welcome to this video all about ${topic}! In this video, we take a clear and useful look at the subject, explain the main ideas, and share practical information that viewers can follow at their own pace. Whether you are discovering ${topic} for the first time or already know a little about it, this video is designed to give you a helpful starting point and make the subject easier to understand.`,
@@ -870,8 +884,6 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
             };
 
             if (tool === 'title') {
-                document.getElementById('copyGeneratedText').onclick = () =>
-                    copyText(document.getElementById('textResult').value, document.getElementById('copyTitleStatus'));
                 document.getElementById('copyDescription').onclick = () =>
                     copyText(document.getElementById('descriptionResult').value, document.getElementById('copyDescriptionStatus'));
             }
