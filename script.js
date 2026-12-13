@@ -1107,6 +1107,27 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
             <textarea id="studioPrompt" placeholder="Example: A dramatic travel video about the beautiful mountains of Pakistan"></textarea>
             <label class="field-label" for="studioImage">Upload an image (optional)</label>
             <input id="studioImage" type="file" accept="image/*">
+            <label class="field-label" for="studioLogo">Upload your logo (optional, PNG recommended)</label>
+            <input id="studioLogo" type="file" accept="image/*">
+            <label class="field-label" for="studioSticker">Add a sticker</label>
+            <select id="studioSticker">
+                <option value="none">No sticker</option>
+                <option value="⭐">Star ⭐</option>
+                <option value="🔥">Fire 🔥</option>
+                <option value="❤️">Heart ❤️</option>
+                <option value="✨">Sparkles ✨</option>
+                <option value="▶️">Play ▶️</option>
+                <option value="👍">Like 👍</option>
+                <option value="🎯">Target 🎯</option>
+                <option value="💡">Idea 💡</option>
+            </select>
+            <label class="field-label" for="studioLogoPosition">Logo position</label>
+            <select id="studioLogoPosition">
+                <option value="top-right">Top right</option>
+                <option value="top-left">Top left</option>
+                <option value="bottom-right">Bottom right</option>
+                <option value="bottom-left">Bottom left</option>
+            </select>
             <label class="field-label" for="studioVideo">Or upload a video (optional, max 60 MB)</label>
             <input id="studioVideo" type="file" accept="video/*">
             <div id="studioFrames" class="studio-frames"></div>
@@ -1180,12 +1201,39 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
         const platform = document.getElementById('studioPlatform');
         const prompt = document.getElementById('studioPrompt');
         const imageInput = document.getElementById('studioImage');
+        const logoInput = document.getElementById('studioLogo');
+        const stickerInput = document.getElementById('studioSticker');
+        const logoPositionInput = document.getElementById('studioLogoPosition');
         const videoInput = document.getElementById('studioVideo');
         const frames = document.getElementById('studioFrames');
         const previews = document.getElementById('studioPreviews');
         const status = document.getElementById('studioStatus');
         let mediaImage = null;
+        let logoImage = null;
         let videoUrl = null;
+
+        logoInput.onchange = () => {
+            const file = logoInput.files[0];
+            if (!file) { logoImage = null; return; }
+            if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) {
+                status.textContent = 'Please choose an image logo under 5 MB.';
+                logoInput.value = '';
+                logoImage = null;
+                return;
+            }
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+                logoImage = img;
+                status.textContent = 'Logo ready. It will be added to all three designs.';
+                URL.revokeObjectURL(url);
+            };
+            img.onerror = () => {
+                status.textContent = 'Could not read that logo image.';
+                URL.revokeObjectURL(url);
+            };
+            img.src = url;
+        };
 
         const sizes = {
             youtube:[1280,720], shorts:[1080,1920], instagram:[1080,1080],
@@ -1298,6 +1346,9 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                 const useOutline = document.getElementById('studioOutline').checked;
                 const textPanel = document.getElementById('studioTextPanel').value;
                 const decoration = document.getElementById('studioDecoration').value;
+                const selectedSticker = stickerInput.value;
+                const logoPosition = logoPositionInput.value;
+                const logoBitmap = logoImage ? await createImageBitmap(logoImage) : null;
                 const fontChoice = document.getElementById('studioFont').value;
                 const fontFamily = {
                     modern: 'Arial, sans-serif',
@@ -1360,6 +1411,33 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                         ctx.stroke();
                     }
                     ctx.restore();
+
+                    // Add the user's own logo with its aspect ratio preserved.
+                    if (logoBitmap) {
+                        const maxLogoW = w*.17, maxLogoH = h*.15;
+                        const logoScale = Math.min(maxLogoW/logoBitmap.width,maxLogoH/logoBitmap.height);
+                        const logoW = logoBitmap.width*logoScale, logoH = logoBitmap.height*logoScale;
+                        const margin = w*.035;
+                        const logoX = logoPosition.includes('right') ? w-margin-logoW : margin;
+                        const logoY = logoPosition.startsWith('top') ? margin : h-margin-logoH;
+                        ctx.save();
+                        ctx.shadowColor = 'rgba(0,0,0,.45)';
+                        ctx.shadowBlur = Math.max(4,w*.008);
+                        ctx.drawImage(logoBitmap,logoX,logoY,logoW,logoH);
+                        ctx.restore();
+                    }
+
+                    // Add one optional emoji sticker as a decorative accent.
+                    if (selectedSticker !== 'none') {
+                        ctx.save();
+                        ctx.font = Math.round(Math.min(w*.095,h*.12)) + 'px Arial';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.shadowColor = 'rgba(0,0,0,.45)';
+                        ctx.shadowBlur = Math.max(3,w*.006);
+                        ctx.fillText(selectedSticker,w*.88,h*.22);
+                        ctx.restore();
+                    }
 
                     const accent = index===0 ? '#62d8c4' : index===1 ? '#ffb347' : '#ff5c8a';
                     let titleFont = Math.max(24, Math.round(w*(index===2 ? .075 : .065) * textScale));
@@ -1523,6 +1601,7 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                     wrap.append(heading,previewCanvas,download); previews.appendChild(wrap);
                 });
                 artwork.close();
+                if (logoBitmap) logoBitmap.close();
                 const remaining = response ? response.headers.get('X-Design-Daily-Remaining') : null;
                 status.textContent = (mediaImage ? 'Your uploaded image / selected video frame is ready.' : 'AI background created.') + ' Three editable design layouts are ready.' +
                     (remaining !== null ? ' Your remaining AI designs today: ' + remaining + '.' : ' This upload-based design did not use an AI generation allowance.');
