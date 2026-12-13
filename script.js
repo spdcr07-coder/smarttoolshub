@@ -1796,7 +1796,18 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                             const data = await response.json();
                             message = data.message || data.error || message;
                         }
-                        status.textContent = message;
+                        if (response.status === 429 || message === 'You have used your 10 free designs for today. Please come back tomorrow.') {
+                            showTool('Daily free limit reached', `
+                                <div class="result" role="status" style="margin:0 0 16px">
+                                    <strong>Today's 10 free AI designs are used.</strong>
+                                    <p>You can create AI designs again after the daily limit resets.</p>
+                                    <p>Your other SmartToolsHub tools remain available. You can also use upload-based design editing without an AI generation request.</p>
+                                </div>
+                                <button class="action-btn" type="button" onclick="document.getElementById('modalClose').click()">Got it</button>
+                            `);
+                        } else {
+                            status.textContent = message;
+                        }
                         return;
                     }
                     if (!contentType.includes('image/')) throw new Error('The AI service returned an unexpected response.');
