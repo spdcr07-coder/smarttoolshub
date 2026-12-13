@@ -1118,14 +1118,95 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
                 img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=' + size + 'x' + size + '&data=' + encodeURIComponent(payload);
 
                 img.onload = () => {
-                    const download = document.createElement('a');
+                    const actions = document.createElement('div');
+                    actions.className = 'qr-actions';
+
+                    const download = document.createElement('button');
                     download.className = 'action-btn qr-download';
-                    download.textContent = 'Download QR Code';
-                    download.href = img.src;
-                    download.target = '_blank';
-                    download.rel = 'noopener';
-                    download.setAttribute('download', 'smarttoolshub-qr-' + size + 'px.png');
-                    qrResult.replaceChildren(img, download);
+                    download.type = 'button';
+                    download.textContent = '⬇ Download QR Code';
+
+                    const share = document.createElement('button');
+                    share.className = 'action-btn qr-share';
+                    share.type = 'button';
+                    share.textContent = '↗ Share QR Code';
+
+                    const status = document.createElement('small');
+                    status.className = 'field-help';
+                    status.setAttribute('aria-live', 'polite');
+
+                    download.onclick = async () => {
+                        download.disabled = true;
+                        download.textContent = 'Preparing download...';
+                        try {
+                            const response = await fetch(img.src, { mode: 'cors', cache: 'no-store' });
+                            if (!response.ok) throw new Error('Download request failed');
+                            const blob = await response.blob();
+                            if (!blob.type.includes('image')) throw new Error('Image data unavailable');
+                            const objectUrl = URL.createObjectURL(blob);
+                            const anchor = document.createElement('a');
+                            anchor.href = objectUrl;
+                            anchor.download = 'smarttoolshub-qr-' + size + 'px.png';
+                            document.body.appendChild(anchor);
+                            anchor.click();
+                            anchor.remove();
+                            setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
+                            status.textContent = 'QR Code download started.';
+                        } catch {
+                            // Some mobile browsers block cross-origin downloads; open the image as a fallback.
+                            window.open(img.src, '_blank', 'noopener');
+                            status.textContent = 'QR image opened in a new tab. Use your browser menu to download or save it.';
+                        } finally {
+                            download.disabled = false;
+                            download.textContent = '⬇ Download QR Code';
+                        }
+                    };
+
+                    share.onclick = async () => {
+                        const siteUrl = window.location.origin || 'https://smarttoolshub-7ag.pages.dev';
+                        const shareText = 'I created this QR Code using SmartToolsHub. Try our free tools: ' + siteUrl;
+                        try {
+                            const response = await fetch(img.src, { mode: 'cors' });
+                            if (!response.ok) throw new Error('QR image unavailable');
+                            const blob = await response.blob();
+                            const file = new File([blob], 'smarttoolshub-qr-' + size + 'px.png', { type: blob.type || 'image/png' });
+                            if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+                                await navigator.share({
+                                    files: [file],
+                                    title: 'QR Code from SmartToolsHub',
+                                    text: shareText
+                                });
+                            } else if (navigator.share) {
+                                await navigator.share({
+                                    title: 'QR Code from SmartToolsHub',
+                                    text: shareText + ' QR image: ' + img.src,
+                                    url: siteUrl
+                                });
+                            } else {
+                                await navigator.clipboard.writeText(shareText + ' QR image: ' + img.src);
+                                status.textContent = 'Share details copied. You can paste them into any app.';
+                            }
+                        } catch (error) {
+                            if (error && error.name === 'AbortError') {
+                                status.textContent = 'Sharing cancelled.';
+                            } else {
+                                try {
+                                    const fallbackText = shareText + ' QR image: ' + img.src;
+                                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                                        await navigator.clipboard.writeText(fallbackText);
+                                        status.textContent = 'Share details copied. Paste them into WhatsApp or another app.';
+                                    } else {
+                                        status.textContent = 'Sharing is not supported in this browser. You can copy the QR image link: ' + img.src;
+                                    }
+                                } catch {
+                                    status.textContent = 'Unable to share automatically. QR image link: ' + img.src;
+                                }
+                            }
+                        }
+                    };
+
+                    actions.append(download, share);
+                    qrResult.replaceChildren(img, actions, status);
                 };
                 img.onerror = () => {
                     qrResult.textContent = 'QR Code could not be generated. Please check your internet connection and try again.';
