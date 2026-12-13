@@ -3006,116 +3006,81 @@ document.querySelectorAll('[data-tool="slug"]').forEach(button => {
 
 
 // =====================================
-// SOCIAL TRAFFIC BOOSTER — CAMPAIGN KIT
-// Local content planner and UTM link builder.
-// Does not auto-post, buy traffic, or guarantee visits.
+// =====================================
+// SOCIAL TRAFFIC BOOSTER — MEMBERSHIP PLAN PREVIEW
+// Account registration and payment are intentionally not simulated.
 // =====================================
 document.querySelectorAll('[data-tool="trafficbooster"]').forEach(button => {
     button.addEventListener('click', () => {
-        showTool('Social Traffic Booster', `
-            <p class="studio-note">Create useful, platform-specific promotional drafts and trackable links. Share manually in relevant communities and follow each platform's rules. This tool does not send visitors automatically.</p>
-            <label class="field-label" for="stbUrl">Your website or blog URL</label>
-            <input class="field-input" id="stbUrl" type="url" placeholder="https://example.com/your-article">
-            <label class="field-label" for="stbPlatform">Promotion platform</label>
-            <select class="field-input" id="stbPlatform">
-                <option value="Pinterest">Pinterest</option>
-                <option value="Threads">Threads</option>
-                <option value="X">X</option>
-                <option value="Reddit">Reddit</option>
-                <option value="LinkedIn">LinkedIn</option>
-                <option value="Facebook">Facebook</option>
-            </select>
-            <label class="field-label" for="stbTopic">What is your page about?</label>
-            <input class="field-input" id="stbTopic" type="text" maxlength="160" placeholder="e.g. A beginner's guide to indoor plants">
-            <label class="field-label" for="stbAudience">Who will find it useful?</label>
-            <input class="field-input" id="stbAudience" type="text" maxlength="120" placeholder="e.g. People new to houseplants">
-            <label class="field-label" for="stbGoal">Campaign goal</label>
-            <select class="field-input" id="stbGoal">
-                <option value="Read the full guide">Read the full guide</option>
-                <option value="Learn more">Learn more</option>
-                <option value="Compare the options">Compare the options</option>
-                <option value="Download the free resource">Download the free resource</option>
-            </select>
-            <button type="button" class="action-btn" id="stbGenerate">Create Promotion Draft</button>
-            <label class="field-label" for="stbDraft">Your platform-ready draft</label>
-            <textarea class="field-input" id="stbDraft" rows="7" readonly placeholder="Your campaign draft will appear here."></textarea>
-            <button type="button" class="action-btn" id="stbCopy">Copy Draft</button>
-            <div class="case-final-actions" style="margin-top:18px;">
-                <h4>Campaign Tracking Link (UTM)</h4>
-                <p class="field-help">UTM tags help compatible analytics tools identify where visits came from. They do not create traffic by themselves.</p>
-                <label class="field-label" for="stbCampaign">Campaign name</label>
-                <input class="field-input" id="stbCampaign" maxlength="80" placeholder="spring_blog_promotion">
-                <button type="button" class="action-btn" id="stbBuildLink">Build Tracking Link</button>
-                <label class="field-label" for="stbTrackedUrl">Tracking URL</label>
-                <textarea class="field-input" id="stbTrackedUrl" rows="3" readonly placeholder="Your tagged link will appear here."></textarea>
-                <button type="button" class="action-btn" id="stbCopyLink">Copy Tracking Link</button>
+        showTool('Social Traffic Booster — Memberships', `
+            <p class="studio-note">Choose a membership plan to preview the upcoming Social Traffic Booster. Account registration, secure sign-in, moderation review and payments will be activated only after their backend is built and tested.</p>
+
+            <div class="stb-plan-grid">
+                <section class="stb-plan stb-free">
+                    <span class="stb-plan-label">START HERE</span>
+                    <h3>Free Membership</h3>
+                    <div class="stb-price">Free</div>
+                    <ul>
+                        <li>Basic campaign planning</li>
+                        <li>Limited promotion drafts</li>
+                        <li>Basic campaign guidance</li>
+                        <li>Standard review process</li>
+                    </ul>
+                    <button type="button" class="action-btn stb-plan-choice" data-plan="Free">Choose Free</button>
+                </section>
+                <section class="stb-plan stb-premium">
+                    <span class="stb-plan-label">MORE FEATURES</span>
+                    <h3>Premium Membership</h3>
+                    <div class="stb-price">Coming soon</div>
+                    <ul>
+                        <li>Higher campaign-draft allowance</li>
+                        <li>Advanced planning features</li>
+                        <li>Expanded campaign reports</li>
+                        <li>Priority support, when available</li>
+                    </ul>
+                    <button type="button" class="action-btn stb-plan-choice" data-plan="Premium">Choose Premium</button>
+                </section>
             </div>
-            <p class="field-help">Community note: On Reddit and other discussion platforms, contribute genuinely and disclose promotion where required. Avoid repetitive or unsolicited posts.</p>
+
+            <div class="stb-policy-box">
+                <h3>Required content rules</h3>
+                <p class="studio-note">These rules will apply equally to Free and Premium members.</p>
+                <label><input type="checkbox" class="stb-policy-check"> I will not submit religious, sectarian or political campaigns.</label>
+                <label><input type="checkbox" class="stb-policy-check"> I will not submit campaigns targeting or attacking government institutions or public officials.</label>
+                <label><input type="checkbox" class="stb-policy-check"> I will not submit product promotions or blog promotions.</label>
+                <label><input type="checkbox" class="stb-policy-check"> I will not submit illegal, deceptive, hateful, harassing or otherwise prohibited content.</label>
+                <label><input type="checkbox" class="stb-policy-check"> I will not use bots, spam, fake visits, fake accounts or fake engagement.</label>
+                <label><input type="checkbox" class="stb-policy-check"> I understand that submitted campaigns may be reviewed, rejected or restricted under the published rules.</label>
+                <label><input type="checkbox" class="stb-policy-check"> I understand that checking these boxes does not remove any legal responsibilities that apply to me or to the service.</label>
+                <p class="stb-policy-footnote">This is a plan and policy preview only. No account is created, no password is requested, and no payment is collected here.</p>
+                <button type="button" class="action-btn" id="stbContinue" disabled>Continue to account setup</button>
+                <p id="stbMembershipStatus" class="field-help" role="status" aria-live="polite">Choose a plan and confirm every rule to continue.</p>
+            </div>
         `);
 
-        const get = id => document.getElementById(id);
-        const clean = value => value.trim();
-        const makeDraft = () => {
-            const platform = get('stbPlatform').value;
-            const topic = clean(get('stbTopic').value);
-            const audience = clean(get('stbAudience').value) || 'anyone interested in this topic';
-            const goal = get('stbGoal').value;
-            const urlText = clean(get('stbUrl').value);
-            if (!topic) {
-                get('stbDraft').value = 'Please enter what your page is about first.';
-                return;
-            }
-            let opening = '';
-            if (platform === 'Pinterest') opening = topic + ' — a helpful resource for ' + audience + '.';
-            else if (platform === 'Threads') opening = 'I put together a guide about ' + topic + '. It may help ' + audience + '.';
-            else if (platform === 'X') opening = 'A useful resource on ' + topic + ' for ' + audience + '.';
-            else if (platform === 'Reddit') opening = 'I found/made a resource covering ' + topic + '. Sharing in case it is useful to people here:';
-            else if (platform === 'LinkedIn') opening = 'A practical resource for professionals and learners interested in ' + topic + '.';
-            else opening = 'If you are interested in ' + topic + ', this resource may be useful.';
-            const link = urlText ? '\\n\\n' + urlText : '';
-            const close = platform === 'Reddit'
-                ? '\\n\\nWhat would you add or change? Please check the community rules before sharing.'
-                : '\\n\\n' + goal + ': take a look if this is relevant to you.';
-            get('stbDraft').value = opening + link + close;
+        let selectedPlan = '';
+        const checks = [...document.querySelectorAll('.stb-policy-check')];
+        const continueButton = document.getElementById('stbContinue');
+        const status = document.getElementById('stbMembershipStatus');
+        const updateGate = () => {
+            continueButton.disabled = !selectedPlan || !checks.every(check => check.checked);
+            status.textContent = !selectedPlan
+                ? 'Please choose Free or Premium.'
+                : !checks.every(check => check.checked)
+                    ? 'Please review and confirm every content rule.'
+                    : selectedPlan + ' plan selected. The secure account setup is the next development step.';
         };
-        get('stbGenerate').addEventListener('click', makeDraft);
-        get('stbCopy').addEventListener('click', async () => {
-            const value = get('stbDraft').value;
-            if (!value) return;
-            try {
-                await navigator.clipboard.writeText(value);
-                get('stbCopy').textContent = 'Copied!';
-            } catch (error) {
-                get('stbDraft').focus();
-                get('stbDraft').select();
-                get('stbCopy').textContent = 'Select and copy';
-            }
+        document.querySelectorAll('.stb-plan-choice').forEach(choice => {
+            choice.addEventListener('click', () => {
+                selectedPlan = choice.dataset.plan;
+                document.querySelectorAll('.stb-plan-choice').forEach(item => item.classList.toggle('is-selected', item === choice));
+                updateGate();
+            });
         });
-        get('stbBuildLink').addEventListener('click', () => {
-            try {
-                const url = new URL(clean(get('stbUrl').value));
-                if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Use an http or https website link.');
-                const platform = get('stbPlatform').value.toLowerCase().replace(/[^a-z0-9]+/g, '');
-                const campaign = clean(get('stbCampaign').value) || 'social_campaign';
-                url.searchParams.set('utm_source', platform);
-                url.searchParams.set('utm_medium', 'social');
-                url.searchParams.set('utm_campaign', campaign.toLowerCase().replace(/[^a-z0-9_-]+/g, '_'));
-                get('stbTrackedUrl').value = url.toString();
-            } catch (error) {
-                get('stbTrackedUrl').value = 'Please enter a complete valid website URL starting with https:// or http://.';
-            }
-        });
-        get('stbCopyLink').addEventListener('click', async () => {
-            const value = get('stbTrackedUrl').value;
-            if (!value.startsWith('http')) return;
-            try {
-                await navigator.clipboard.writeText(value);
-                get('stbCopyLink').textContent = 'Copied!';
-            } catch (error) {
-                get('stbTrackedUrl').focus();
-                get('stbTrackedUrl').select();
-                get('stbCopyLink').textContent = 'Select and copy';
-            }
+        checks.forEach(check => check.addEventListener('change', updateGate));
+        continueButton.addEventListener('click', () => {
+            if (!selectedPlan || !checks.every(check => check.checked)) return;
+            status.textContent = 'Preview complete: ' + selectedPlan + ' membership selected. Secure registration, email verification, protected sessions and campaign moderation are not live yet; no account or payment has been created.';
         });
     });
 });
