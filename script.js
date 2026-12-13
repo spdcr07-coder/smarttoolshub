@@ -801,6 +801,14 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
                         <div class="result" id="textResult" aria-live="polite">Your hashtags will appear together here</div>
                         <button class="action-btn" id="copyAllHashtags" type="button">Copy Hashtags</button>
                         <span id="copyHashtagStatus" role="status" aria-live="polite"></span>
+                        <label class="field-label">SEO Keywords</label>
+                        <textarea id="hashtagSeoKeywords" class="result" rows="4" readonly placeholder="Search-focused SEO keywords will appear here"></textarea>
+                        <button class="action-btn" id="copyHashtagSeoKeywords" type="button">Copy SEO Keywords</button>
+                        <span id="copyHashtagSeoKeywordsStatus" role="status" aria-live="polite"></span>
+                        <label class="field-label">Related Keywords</label>
+                        <textarea id="hashtagRelatedKeywords" class="result" rows="4" readonly placeholder="Related topic keywords will appear here"></textarea>
+                        <button class="action-btn" id="copyHashtagRelatedKeywords" type="button">Copy Related Keywords</button>
+                        <span id="copyHashtagRelatedKeywordsStatus" role="status" aria-live="polite"></span>
                         <label class="field-label">Platform Caption / Description</label>
                         <textarea id="hashtagDescription" class="result" rows="10" readonly placeholder="Your caption will appear here"></textarea>
                         <button class="action-btn" id="copyHashtagDescription" type="button">Copy Caption</button>
@@ -925,10 +933,18 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
                     const tagStatus=document.getElementById('copyHashtagStatus');
                     output.textContent=tags.join(' ');
                     document.getElementById('platformLimitInfo').textContent=rule.name+': up to '+rule.limit+' suggested hashtags. This is a conservative working target, not a guaranteed platform limit.';
+                    const base=cleanWords.join(' ');
+                    const related=[base,base+' tips',base+' ideas',base+' guide','how to '+base,'best '+base+' for beginners',base+' examples',base+' tutorial'];
+                    const seo=[base+'',base+' tips and tricks','how to '+base,'best '+base,' '+base+' for beginners',base+' ideas and inspiration',base+' step by step',base+' guide'];
+                    const uniqueList=list=>[...new Set(list.map(v=>v.trim()).filter(Boolean))].slice(0,8);
+                    document.getElementById('hashtagRelatedKeywords').value=uniqueList(related).join(', ');
+                    document.getElementById('hashtagSeoKeywords').value=uniqueList(seo).join(', ');
                     const caption='Explore '+topic+' with this post. Find helpful ideas, useful information and relevant details about the topic. Save this post or share your thoughts with the community.\\n\\n'+tags.join(' ');
                     const fitCaption=caption.length>rule.desc?caption.slice(0,Math.max(0,rule.desc-1)).trimEnd()+'…':caption;
                     document.getElementById('hashtagDescription').value=fitCaption;
                     document.getElementById('copyHashtagDescriptionStatus').textContent='';
+                    document.getElementById('copyHashtagSeoKeywordsStatus').textContent='';
+                    document.getElementById('copyHashtagRelatedKeywordsStatus').textContent='';
                     tagStatus.textContent='';
                 }
             };
@@ -942,6 +958,10 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
                 };
                 document.getElementById('copyHashtagDescription').onclick = () =>
                     copyText(document.getElementById('hashtagDescription').value,document.getElementById('copyHashtagDescriptionStatus'));
+                document.getElementById('copyHashtagSeoKeywords').onclick = () =>
+                    copyText(document.getElementById('hashtagSeoKeywords').value,document.getElementById('copyHashtagSeoKeywordsStatus'));
+                document.getElementById('copyHashtagRelatedKeywords').onclick = () =>
+                    copyText(document.getElementById('hashtagRelatedKeywords').value,document.getElementById('copyHashtagRelatedKeywordsStatus'));
             }
         }
 
