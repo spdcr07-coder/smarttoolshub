@@ -1028,3 +1028,44 @@ footer small {
 
 /* HOT TOOL BADGE */
 .hot-tool-tag { display:inline-flex; align-self:flex-start; width:max-content; margin-top:6px; padding:4px 7px; border:1px solid #ff9b4a66; border-radius:999px; background:#ff8b3518; color:#ffb36b; letter-spacing:.8px; font-size:8px; }
+
+
+/* COMPACT SUPPORT MESSAGE SLIDER */
+.support-strip {
+    max-width: 1100px;
+    margin: 14px auto 10px;
+    padding: 9px 0;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: rgba(120, 130, 170, .06);
+}
+.support-strip-track {
+    display: flex;
+    width: max-content;
+    align-items: center;
+    gap: 56px;
+    animation: support-strip-scroll 28s linear infinite;
+}
+.support-strip-track span {
+    flex: 0 0 auto;
+    color: var(--muted, inherit);
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+.support-strip:hover .support-strip-track {
+    animation-play-state: paused;
+}
+@keyframes support-strip-scroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .support-strip-track { animation: none; }
+    .support-strip-track span:nth-child(2) { display: none; }
+}
+@media (max-width: 560px) {
+    .support-strip { margin: 10px 12px 8px; padding: 8px 0; }
+    .support-strip-track span { font-size: 11px; }
+}
