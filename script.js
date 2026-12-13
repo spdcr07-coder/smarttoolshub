@@ -1296,7 +1296,7 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
         const draftKey = 'smarttoolshub-designstudio-draft-v1';
         const draftStatus = document.getElementById('studioDraftStatus');
         const draftFields = [
-            'studioPlatform','studioPrompt','studioSticker','studioStickerSize',
+            'studioPlatform','studioCustomWidth','studioCustomHeight','studioPrompt','studioSticker','studioStickerSize',
             'studioStickerRotation','studioLogoPosition','studioLogoSize',
             'studioHeadline','studioExtraText','studioExtraColor','studioExtraSize',
             'studioActiveLayer','studioSub','studioTextPosition','studioTextSize',
@@ -1391,6 +1391,7 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                     if (el.type === 'checkbox') el.checked = Boolean(value);
                     else el.value = value;
                 });
+                updateCustomSizeVisibility();
                 if (draft.media) {
                     mediaImage = await loadDraftImage(draft.media);
                     draftMediaData = draft.media;
@@ -1437,6 +1438,7 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                 if (el.type === 'checkbox') el.checked = Boolean(value);
                 else el.value = value;
             });
+            updateCustomSizeVisibility();
             draftMediaData = project.media || null;
             draftLogoData = project.logo || null;
             try { mediaImage = await loadDraftImage(draftMediaData); }
