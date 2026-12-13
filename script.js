@@ -1614,6 +1614,24 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                     let extraX = w * .5, extraY = h * .84, draggingExtra = false;
                     const layerOrder = ['logo','sticker','extra'];
                     const layerSelect = document.getElementById('studioActiveLayer');
+                    const undoHistory = [];
+                    const redoHistory = [];
+                    const captureEditorState = () => ({
+                        logoX, logoY, stickerX, stickerY, extraX, extraY,
+                        layerOrder: [...layerOrder]
+                    });
+                    const restoreEditorState = state => {
+                        logoX = state.logoX; logoY = state.logoY;
+                        stickerX = state.stickerX; stickerY = state.stickerY;
+                        extraX = state.extraX; extraY = state.extraY;
+                        layerOrder.splice(0,layerOrder.length,...state.layerOrder);
+                        drawInteractivePreview();
+                    };
+                    const rememberEditorState = () => {
+                        undoHistory.push(captureEditorState());
+                        if (undoHistory.length > 40) undoHistory.shift();
+                        redoHistory.length = 0;
+                    };
                     const drawLayer = layer => {
                         if (layer === 'logo' && logoBitmap) {
                             previewCtx.save();
@@ -1657,6 +1675,7 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                     document.getElementById('studioLayerForward').onclick = () => {
                         const layer = layerSelect.value, index = layerOrder.indexOf(layer);
                         if (index < layerOrder.length-1) {
+                            rememberEditorState();
                             [layerOrder[index],layerOrder[index+1]] = [layerOrder[index+1],layerOrder[index]];
                             drawInteractivePreview();
                         }
@@ -1664,6 +1683,7 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                     document.getElementById('studioLayerBackward').onclick = () => {
                         const layer = layerSelect.value, index = layerOrder.indexOf(layer);
                         if (index > 0) {
+                            rememberEditorState();
                             [layerOrder[index],layerOrder[index-1]] = [layerOrder[index-1],layerOrder[index]];
                             drawInteractivePreview();
                         }
@@ -1678,9 +1698,11 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                                 y:(event.clientY-rect.top)*h/rect.height
                             };
                         };
+                        let dragStartState = null;
                         previewCanvas.addEventListener('pointerdown', event => {
                             const p = getCanvasPoint(event);
                             if (selectedSticker !== 'none' && Math.abs(p.x-stickerX) < stickerFontSize*.9 && Math.abs(p.y-stickerY) < stickerFontSize*.9) {
+                                dragStartState = captureEditorState();
                                 draggingSticker = true;
                                 previewCanvas.setPointerCapture(event.pointerId);
                                 previewCanvas.style.cursor = 'grabbing';
@@ -1688,6 +1710,7 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                                 return;
                             }
                             if (logoBitmap && p.x >= logoX-12 && p.x <= logoX+logoW+12 && p.y >= logoY-12 && p.y <= logoY+logoH+12) {
+                                dragStartState = captureEditorState();
                                 draggingLogo = true;
                                 previewCanvas.setPointerCapture(event.pointerId);
                                 previewCanvas.style.cursor = 'grabbing';
@@ -1695,6 +1718,7 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                                 return;
                             }
                             if (Math.abs(p.x-extraX) < w*.44 && Math.abs(p.y-extraY) < h*.09) {
+                                dragStartState = captureEditorState();
                                 draggingExtra = true;
                                 previewCanvas.setPointerCapture(event.pointerId);
                                 previewCanvas.style.cursor = 'grabbing';
@@ -1717,18 +1741,53 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                             drawInteractivePreview();
                         });
                         const stopDragging = () => {
+                            const wasDragging = draggingExtra || draggingLogo || draggingSticker;
                             draggingExtra = false;
                             draggingLogo = false;
                             draggingSticker = false;
+                            if (wasDragging && dragStartState) {
+                                const now = captureEditorState();
+                                if (JSON.stringify(now) !== JSON.stringify(dragStartState)) {
+                                    undoHistory.push(dragStartState);
+                                    if (undoHistory.length > 40) undoHistory.shift();
+                                    redoHistory.length = 0;
+                                }
+                            }
+                            dragStartState = null;
                             previewCanvas.style.cursor = 'grab';
                         };
                         previewCanvas.addEventListener('pointerup',stopDragging);
                         previewCanvas.addEventListener('pointercancel',stopDragging);
                     }
+                    const historyControls = document.createElement('div');
+                    historyControls.className = 'studio-two';
+                    const undoButton = document.createElement('button');
+                    undoButton.type = 'button'; undoButton.className = 'action-btn'; undoButton.textContent = '↶ Undo';
+                    const redoButton = document.createElement('button');
+                    redoButton.type = 'button'; redoButton.className = 'action-btn'; redoButton.textContent = '↷ Redo';
+                    const refreshHistoryButtons = () => {
+                        undoButton.disabled = undoHistory.length === 0;
+                        redoButton.disabled = redoHistory.length === 0;
+                    };
+                    undoButton.onclick = () => {
+                        if (!undoHistory.length) return;
+                        redoHistory.push(captureEditorState());
+                        restoreEditorState(undoHistory.pop());
+                        refreshHistoryButtons();
+                    };
+                    redoButton.onclick = () => {
+                        if (!redoHistory.length) return;
+                        undoHistory.push(captureEditorState());
+                        restoreEditorState(redoHistory.pop());
+                        refreshHistoryButtons();
+                    };
+                    historyControls.append(undoButton,redoButton);
+                    refreshHistoryButtons();
+
                     const download=document.createElement('button');
                     download.className='action-btn'; download.type='button'; download.textContent='Download PNG';
                     download.onclick=()=>{const a=document.createElement('a');a.download='smarttoolshub-'+concept.label.toLowerCase()+'.png';a.href=previewCanvas.toDataURL('image/png');a.click();};
-                    wrap.append(heading,previewCanvas,download); previews.appendChild(wrap);
+                    wrap.append(heading,previewCanvas,historyControls,download); previews.appendChild(wrap);
                 });
                 artwork.close();
                 if (logoBitmap) logoBitmap.close();
