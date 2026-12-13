@@ -1090,6 +1090,10 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                     <option value="pinterest">Pinterest Pin — 1000 × 1500</option>
                     <option value="linkedin">LinkedIn Post — 1200 × 1200</option>
                     <option value="shorts">YouTube Shorts Cover — 1080 × 1920</option>
+                    <option value="whatsapp">WhatsApp Status — 1080 × 1920</option>
+                    <option value="facebookstory">Facebook Story — 1080 × 1920</option>
+                    <option value="snapchat">Snapchat Story — 1080 × 1920</option>
+                    <option value="threads">Threads Post — 1080 × 1080</option>
                 </select>
                 <button class="action-btn" id="studioApplyTemplate" type="button">Apply template</button>
             </div>
@@ -1106,6 +1110,7 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
             </optgroup>
             <optgroup label="TikTok">
                 <option value="tiktok">TikTok Video Cover (1080 × 1920)</option>
+                <option value="snapchat">Snapchat Story (1080 × 1920)</option>
             </optgroup>
             <optgroup label="X / Twitter">
                 <option value="xpost">X Post Image (1200 × 675)</option>
@@ -1113,6 +1118,9 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
             </optgroup>
             <optgroup label="Other platforms">
                 <option value="facebook">Facebook Post (1200 × 630)</option>
+                <option value="facebookstory">Facebook Story (1080 × 1920)</option>
+                <option value="whatsapp">WhatsApp Status (1080 × 1920)</option>
+                <option value="threads">Threads Post (1080 × 1080)</option>
                 <option value="pinterest">Pinterest Pin (1000 × 1500)</option>
                 <option value="linkedin">LinkedIn Post (1200 × 1200)</option>
                 <option value="telegram">Telegram Post (1280 × 720)</option>
@@ -1341,7 +1349,11 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
             facebook: { platform:'facebook', headline:'YOUR UPDATE', sub:'Share the details', textPosition:'middle', subtitlePosition:'bottom', textSize:100, subtitleSize:86, lineSpacing:116, style:'professional', font:'modern', panel:'banner', decoration:'circle', bg:'#1e40af', color:'#ffffff', direction:'ltr' },
             pinterest: { platform:'pinterest', headline:'IDEAS TO INSPIRE', sub:'Save this for later', textPosition:'top', subtitlePosition:'bottom', textSize:100, subtitleSize:84, lineSpacing:112, style:'creative', font:'elegant', panel:'glass', decoration:'frame', bg:'#9f1239', color:'#ffffff', direction:'ltr' },
             linkedin: { platform:'linkedin', headline:'YOUR PROFESSIONAL INSIGHT', sub:'A clear idea. A useful takeaway.', textPosition:'middle', subtitlePosition:'below', textSize:94, subtitleSize:80, lineSpacing:116, style:'professional', font:'modern', panel:'none', decoration:'frame', bg:'#164e63', color:'#ffffff', direction:'ltr' },
-            shorts: { platform:'shorts', headline:'SHORTS TITLE', sub:'Watch the full video', textPosition:'middle', subtitlePosition:'bottom', textSize:108, subtitleSize:88, lineSpacing:108, style:'cinematic', font:'bold', panel:'banner', decoration:'spark', bg:'#172554', color:'#ffffff', direction:'ltr' }
+            shorts: { platform:'shorts', headline:'SHORTS TITLE', sub:'Watch the full video', textPosition:'middle', subtitlePosition:'bottom', textSize:108, subtitleSize:88, lineSpacing:108, style:'cinematic', font:'bold', panel:'banner', decoration:'spark', bg:'#172554', color:'#ffffff', direction:'ltr' },
+            whatsapp: { platform:'whatsapp', headline:'YOUR STATUS', sub:'A message to share', textPosition:'middle', subtitlePosition:'below', textSize:104, subtitleSize:88, lineSpacing:112, style:'creative', font:'bold', panel:'glass', decoration:'circle', bg:'#14532d', color:'#ffffff', direction:'ltr' },
+            facebookstory: { platform:'facebookstory', headline:'YOUR STORY', sub:'Share your update', textPosition:'middle', subtitlePosition:'bottom', textSize:104, subtitleSize:88, lineSpacing:112, style:'creative', font:'bold', panel:'glass', decoration:'spark', bg:'#1d4ed8', color:'#ffffff', direction:'ltr' },
+            snapchat: { platform:'snapchat', headline:'SNAP STORY', sub:'Add your caption', textPosition:'middle', subtitlePosition:'bottom', textSize:108, subtitleSize:88, lineSpacing:110, style:'creative', font:'bold', panel:'pill', decoration:'spark', bg:'#facc15', color:'#111827', direction:'ltr' },
+            threads: { platform:'threads', headline:'YOUR THOUGHT', sub:'Start a conversation', textPosition:'middle', subtitlePosition:'below', textSize:96, subtitleSize:82, lineSpacing:116, style:'professional', font:'modern', panel:'glass', decoration:'circle', bg:'#18181b', color:'#ffffff', direction:'ltr' }
         };
         document.getElementById('studioApplyTemplate').onclick = () => {
             const key = document.getElementById('studioTemplateSelect').value;
@@ -1671,8 +1683,9 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
 
         const sizes = {
             youtube:[1280,720], shorts:[1080,1920], instagram:[1080,1080],
-            story:[1080,1920], facebook:[1200,630], tiktok:[1080,1920],
-            xpost:[1200,675], xheader:[1500,500],
+            story:[1080,1920], facebook:[1200,630], facebookstory:[1080,1920],
+            whatsapp:[1080,1920], snapchat:[1080,1920], threads:[1080,1080],
+            tiktok:[1080,1920], xpost:[1200,675], xheader:[1500,500],
             pinterest:[1000,1500], linkedin:[1200,1200], telegram:[1280,720]
         };
 
