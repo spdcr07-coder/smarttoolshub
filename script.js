@@ -762,7 +762,10 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
                 <div class="result" id="passResult" aria-live="polite">Your password will appear here.</div>
                 <button class="action-btn" id="copyPass" type="button">Copy Password</button>
                 <p class="field-help" id="passStatus" role="status" aria-live="polite"></p>
-                <p class="field-help">For security, use a different password for each account. SmartToolsHub does not save the generated password. Do not share it with anyone.</p>
+                <p class="field-help">For security, use a different password for each account. Do not share your password with anyone.</p>
+                <div class="field-help" role="note" style="border:1px solid #d6a84f;border-radius:10px;padding:12px;background:rgba(214,168,79,.10);">
+                    <strong>★ Important Notice:</strong> Passwords are generated in your browser using its secure random-number feature. SmartToolsHub does not collect or store the generated password. You choose whether and where to use it and are responsible for keeping it safe. This is an independent password-generation tool, not an official service of any listed website or app. Password rules vary by platform, and we cannot guarantee that every generated password will be accepted or that an account will remain secure. Use this tool at your own discretion.
+                </div>
             `);
 
             const passPlatforms = {
