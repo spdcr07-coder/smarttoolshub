@@ -2253,7 +2253,28 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                             status.textContent=isWebp?'WebP image downloaded successfully.':'WebP is not supported by this browser; PNG was downloaded instead.';
                         },'image/webp',0.90);
                     };
-                    downloadControls.append(downloadPng,downloadJpg,downloadWebp);
+                    const copyImage=document.createElement('button');
+                    copyImage.className='action-btn'; copyImage.type='button'; copyImage.textContent='Copy Image';
+                    copyImage.onclick=async()=>{
+                        if(!navigator.clipboard || typeof ClipboardItem==='undefined' || !navigator.clipboard.write){
+                            status.textContent='Image clipboard is not supported in this browser. Please use Download PNG instead.';
+                            return;
+                        }
+                        copyImage.disabled=true;
+                        copyImage.textContent='Copying…';
+                        try{
+                            const blob=await new Promise(resolve=>previewCanvas.toBlob(resolve,'image/png'));
+                            if(!blob) throw new Error('Image could not be prepared.');
+                            await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+                            status.textContent='Image copied. You can now paste it into a supported app.';
+                        }catch(error){
+                            status.textContent='Could not copy image. Check browser clipboard permission or use Download PNG.';
+                        }finally{
+                            copyImage.disabled=false;
+                            copyImage.textContent='Copy Image';
+                        }
+                    };
+                    downloadControls.append(downloadPng,downloadJpg,downloadWebp,copyImage);
                     wrap.append(heading,previewCanvas,historyControls,downloadControls); previews.appendChild(wrap);
                 });
                 artwork.close();
