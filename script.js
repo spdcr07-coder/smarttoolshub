@@ -1229,6 +1229,10 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                 <button class="action-btn" id="studioDeleteProject" type="button">Delete project</button>
             </div>
             <div class="studio-two">
+                <button class="action-btn" id="studioRenameProject" type="button">Rename selected</button>
+                <button class="action-btn" id="studioDuplicateProject" type="button">Duplicate selected</button>
+            </div>
+            <div class="studio-two">
                 <button class="action-btn" id="studioExportProject" type="button">Export selected project JSON</button>
                 <button class="action-btn" id="studioImportProjectButton" type="button">Import project JSON</button>
             </div>
@@ -1409,6 +1413,50 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
             localStorage.setItem(projectsKey, JSON.stringify(projects));
             refreshProjectList();
             draftStatus.textContent = 'Selected project deleted from this device.';
+        };
+        document.getElementById('studioRenameProject').onclick = () => {
+            const id = document.getElementById('studioProjectList').value;
+            if (!id) { draftStatus.textContent = 'Choose a project to rename first.'; return; }
+            const projects = readProjects();
+            const project = projects.find(item => item.id === id);
+            if (!project) { draftStatus.textContent = 'Selected project was not found.'; return; }
+            const proposed = window.prompt('Enter a new project name:', project.name || '');
+            if (proposed === null) return;
+            const name = proposed.trim().slice(0, 50);
+            if (!name) { draftStatus.textContent = 'Project name cannot be empty.'; return; }
+            project.name = name;
+            try {
+                localStorage.setItem(projectsKey, JSON.stringify(projects));
+                refreshProjectList(id);
+                document.getElementById('studioProjectName').value = name;
+                draftStatus.textContent = 'Project renamed successfully.';
+            } catch (error) {
+                draftStatus.textContent = 'Rename failed. Device storage may be full.';
+            }
+        };
+        document.getElementById('studioDuplicateProject').onclick = () => {
+            const id = document.getElementById('studioProjectList').value;
+            const source = readProjects().find(item => item.id === id);
+            if (!source) { draftStatus.textContent = 'Choose a project to duplicate first.'; return; }
+            const projects = readProjects();
+            if (projects.length >= 10) {
+                projects.pop();
+            }
+            const copy = {
+                ...source,
+                id: 'p-' + Date.now() + '-' + Math.random().toString(36).slice(2,7),
+                name: (source.name || 'Project') + ' Copy',
+                updatedAt: new Date().toISOString()
+            };
+            projects.unshift(copy);
+            try {
+                localStorage.setItem(projectsKey, JSON.stringify(projects.slice(0,10)));
+                refreshProjectList(copy.id);
+                document.getElementById('studioProjectName').value = copy.name;
+                draftStatus.textContent = 'Project duplicated. You can edit the copy independently.';
+            } catch (error) {
+                draftStatus.textContent = 'Duplicate failed. Device storage may be full.';
+            }
         };
         document.getElementById('studioExportProject').onclick = () => {
             const id = document.getElementById('studioProjectList').value;
