@@ -1139,6 +1139,20 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                 <label><input id="studioShadow" type="checkbox" checked> Text shadow</label>
                 <label><input id="studioOutline" type="checkbox"> Text outline</label>
             </div>
+            <label class="field-label" for="studioTextPanel">Headline background</label>
+            <select id="studioTextPanel">
+                <option value="none">No panel</option>
+                <option value="banner">Solid banner</option>
+                <option value="glass">Transparent panel</option>
+                <option value="pill">Rounded label</option>
+            </select>
+            <label class="field-label" for="studioDecoration">Decorative shapes</label>
+            <select id="studioDecoration">
+                <option value="none">None</option>
+                <option value="circle">Accent circles</option>
+                <option value="spark">Spark shapes</option>
+                <option value="frame">Corner frame</option>
+            </select>
             <label class="field-label" for="studioFont">Text font style</label>
             <select id="studioFont">
                 <option value="modern">Modern</option>
@@ -1282,6 +1296,8 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                 const lineSpacing = Number(document.getElementById('studioLineSpacing').value || 116) / 100;
                 const useShadow = document.getElementById('studioShadow').checked;
                 const useOutline = document.getElementById('studioOutline').checked;
+                const textPanel = document.getElementById('studioTextPanel').value;
+                const decoration = document.getElementById('studioDecoration').value;
                 const fontChoice = document.getElementById('studioFont').value;
                 const fontFamily = {
                     modern: 'Arial, sans-serif',
@@ -1412,6 +1428,53 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                     const startY = textPosition === 'top' ? h*.28 :
                         textPosition === 'middle' ? h*.52 :
                         textPosition === 'bottom' ? h*.76 : autoStartY;
+
+                    // Optional decorative accents, drawn behind the headline.
+                    if (decoration === 'circle') {
+                        ctx.fillStyle = accent;
+                        ctx.globalAlpha = .82;
+                        ctx.beginPath(); ctx.arc(w*.88,h*.18,Math.max(18,w*.035),0,Math.PI*2); ctx.fill();
+                        ctx.globalAlpha = .35;
+                        ctx.beginPath(); ctx.arc(w*.12,h*.82,Math.max(24,w*.055),0,Math.PI*2); ctx.fill();
+                        ctx.globalAlpha = 1;
+                    } else if (decoration === 'spark') {
+                        ctx.fillStyle = accent;
+                        const sx = w*.88, sy = h*.22, r = Math.max(16,w*.035);
+                        ctx.beginPath();
+                        for (let k=0;k<10;k++) {
+                            const angle = -Math.PI/2 + k*Math.PI/5;
+                            const radius = k%2===0 ? r : r*.42;
+                            const px=sx+Math.cos(angle)*radius, py=sy+Math.sin(angle)*radius;
+                            if(k===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+                        }
+                        ctx.closePath(); ctx.fill();
+                    } else if (decoration === 'frame') {
+                        ctx.strokeStyle = accent;
+                        ctx.lineWidth = Math.max(5,w*.008);
+                        const pad = w*.045, corner = w*.09;
+                        [[pad,pad,1,1],[w-pad,pad,-1,1],[pad,h-pad,1,-1],[w-pad,h-pad,-1,-1]].forEach(([px,py,dx,dy]) => {
+                            ctx.beginPath(); ctx.moveTo(px+dx*corner,py); ctx.lineTo(px,py); ctx.lineTo(px,py+dy*corner); ctx.stroke();
+                        });
+                    }
+
+                    // Optional panel behind the headline for readability.
+                    if (textPanel !== 'none' && visibleLines.length) {
+                        ctx.font = (fontChoice === 'bold' ? '900 ' : '800 ') + titleFont + 'px ' + fontFamily;
+                        const widest = Math.min(w*.84,Math.max(...visibleLines.map(ln => ctx.measureText(ln).width)));
+                        const panelW = widest + w*.075;
+                        const panelH = visibleLines.length*titleFont*lineSpacing + w*.035;
+                        const panelX = alignRight ? x-panelW : x-w*.035;
+                        const panelY = startY-titleFont*.92;
+                        ctx.fillStyle = textPanel === 'banner' ? bgColor : textPanel === 'glass' ? 'rgba(0,0,0,.48)' : accent;
+                        ctx.globalAlpha = textPanel === 'banner' ? .94 : textPanel === 'glass' ? 1 : .9;
+                        if (textPanel === 'pill') {
+                            ctx.beginPath(); ctx.roundRect(panelX,panelY,panelW,panelH,Math.max(12,w*.025)); ctx.fill();
+                        } else {
+                            ctx.fillRect(panelX,panelY,panelW,panelH);
+                        }
+                        ctx.globalAlpha = 1;
+                        ctx.fillStyle = textColor;
+                    }
                     ctx.fillStyle = textColor;
                     visibleLines.forEach((ln,i) => {
                         const lineY = startY + i*titleFont*lineSpacing;
