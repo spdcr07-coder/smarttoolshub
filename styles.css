@@ -996,3 +996,30 @@ footer small {
     margin-top: 9px;
     min-height: 44px;
 }
+
+
+/* QR CODE GENERATOR */
+.qr-result {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+}
+.qr-result img {
+    display: block;
+    max-width: 100%;
+    background: #fff;
+    padding: 8px;
+    border-radius: 8px;
+}
+.qr-download {
+    display: inline-block;
+    text-align: center;
+    text-decoration: none;
+}
+#qrSize { cursor: pointer; padding: 0; }
