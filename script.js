@@ -3017,13 +3017,18 @@ document.querySelectorAll('[data-tool="trafficbooster"]').forEach(button => {
             <section class="stb-policy-box" aria-labelledby="stbBrowseHeading">
                 <h3 id="stbBrowseHeading">Discover shared links</h3>
                 <p class="studio-note">Approved links will appear here. A visitor can read the description, choose whether to open the destination, or skip and continue. Opening a link is always optional.</p>
-                <div class="stb-empty-state" style="padding:22px;border:1px dashed var(--border-color, #777);border-radius:12px;text-align:center;">
-                    <div style="font-size:30px;margin-bottom:8px;">🔎</div>
-                    <strong>No approved links are available yet</strong>
-                    <p class="field-help">New submissions will appear here only after human review and approval.</p>
-                    <button type="button" class="action-btn" id="stbSkipContinue">Skip &amp; Continue</button>
-                    <p id="stbBrowseStatus" class="field-help" role="status" aria-live="polite">You can continue without opening any link.</p>
-                </div>
+                <article class="stb-link-card" style="padding:18px;border:1px solid var(--border-color, #777);border-radius:12px;margin-top:14px;">
+                    <span class="tool-tag">EXAMPLE LINK — DEMO</span>
+                    <h4 style="margin:10px 0 6px;">Example: Reddit Marketing &amp; AI discussion</h4>
+                    <p class="field-help">This is a sample link to demonstrate how a shared link will appear. It has not been reviewed or approved by SmartToolsHub.</p>
+                    <p style="overflow-wrap:anywhere;font-size:13px;">https://www.reddit.com/r/MarketingandAI/s/TFCtabutNa</p>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+                        <a class="action-btn" href="https://www.reddit.com/r/MarketingandAI/s/TFCtabutNa" target="_blank" rel="noopener noreferrer">Open Example Link ↗</a>
+                        <button type="button" class="action-btn" id="stbSkipContinue">Skip &amp; Continue</button>
+                    </div>
+                    <p id="stbBrowseStatus" class="field-help" role="status" aria-live="polite">Opening is optional. Skip if you are not interested.</p>
+                </article>
+                <p class="field-help">New campaign links will appear here only after human review and approval.</p>
             </section>
 
             <div class="stb-plan-grid">
