@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://smarttoolshub-7ag.pages.dev/sitemap.xml
