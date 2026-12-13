@@ -3017,16 +3017,24 @@ document.querySelectorAll('[data-tool="trafficbooster"]').forEach(button => {
             <section class="stb-policy-box" aria-labelledby="stbBrowseHeading">
                 <h3 id="stbBrowseHeading">Discover shared links</h3>
                 <p class="studio-note">Approved links will appear here. A visitor can read the description, choose whether to open the destination, or skip and continue. Opening a link is always optional.</p>
-                <article class="stb-link-card" style="padding:18px;border:1px solid var(--border-color, #777);border-radius:12px;margin-top:14px;">
-                    <span class="tool-tag">EXAMPLE LINK — DEMO</span>
-                    <h4 style="margin:10px 0 6px;">Example: Reddit Marketing &amp; AI discussion</h4>
-                    <p class="field-help">This is a sample link to demonstrate how a shared link will appear. It has not been reviewed or approved by SmartToolsHub.</p>
-                    <p style="overflow-wrap:anywhere;font-size:13px;">https://www.reddit.com/r/MarketingandAI/s/TFCtabutNa</p>
-                    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
-                        <a class="action-btn" href="https://www.reddit.com/r/MarketingandAI/s/TFCtabutNa" target="_blank" rel="noopener noreferrer">Open Example Link ↗</a>
+                <article class="stb-link-card" style="padding:18px;border:1px solid var(--line);border-radius:14px;margin-top:14px;background:rgba(120,130,170,.08);">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                        <span class="tool-tag">EXAMPLE LINK — DEMO</span>
+                        <span class="field-help">Source: Reddit</span>
+                    </div>
+                    <h4 style="margin:12px 0 6px;font-size:18px;">Marketing &amp; AI Community</h4>
+                    <p style="margin:0 0 10px;color:var(--muted);font-size:13px;">r/MarketingandAI</p>
+                    <div style="padding:14px;border-radius:10px;background:rgba(120,130,170,.10);">
+                        <strong style="font-size:13px;">Link preview</strong>
+                        <p style="font-size:13px;line-height:1.65;margin:8px 0 0;">Explore a discussion shared in the Marketing and AI community. Open the original Reddit page to read the full post and its comments.</p>
+                    </div>
+                    <p class="field-help" style="overflow-wrap:anywhere;margin:12px 0 0;">reddit.com/r/MarketingandAI/s/TFCtabutNa</p>
+                    <p class="field-help">Demo description written by SmartToolsHub. The original Reddit post text and media are not copied into this preview. This example has not been reviewed or approved.</p>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+                        <a class="action-btn" href="https://www.reddit.com/r/MarketingandAI/s/TFCtabutNa" target="_blank" rel="noopener noreferrer">Open Full Post ↗</a>
                         <button type="button" class="action-btn" id="stbSkipContinue">Skip &amp; Continue</button>
                     </div>
-                    <p id="stbBrowseStatus" class="field-help" role="status" aria-live="polite">Opening is optional. Skip if you are not interested.</p>
+                    <p id="stbBrowseStatus" class="field-help" role="status" aria-live="polite">Read the preview, then choose Open or Skip. Both choices are optional.</p>
                 </article>
                 <p class="field-help">New campaign links will appear here only after human review and approval.</p>
             </section>
@@ -3077,7 +3085,7 @@ document.querySelectorAll('[data-tool="trafficbooster"]').forEach(button => {
 
         const skipButton = document.getElementById('stbSkipContinue');
         skipButton.addEventListener('click', () => {
-            document.getElementById('stbBrowseStatus').textContent = 'You skipped this section. No link was opened and no visit was counted.';
+            document.getElementById('stbBrowseStatus').textContent = 'You skipped this example. No destination was opened and no outbound visit was counted. There are no more demo links yet.';
         });
 
         let selectedPlan = '';
