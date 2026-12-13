@@ -167,9 +167,22 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
                         empty.textContent = 'No usage recorded yet. Open a tool and check again.';
                         top.append(empty);
                     }
+                    const toolNames = {
+                        thumbmaker: 'YouTube Thumbnail Maker',
+                        title: 'YouTube Title Generator',
+                        hashtags: 'Hashtag Generator',
+                        words: 'Word Counter',
+                        case: 'Text Case Converter',
+                        qr: 'QR Code Generator',
+                        password: 'Password Generator',
+                        image: 'Image Tools',
+                        thumbnail: 'Thumbnail Tools',
+                        designstudio: 'AI Design Studio'
+                    };
                     data.tools.forEach(item => {
                         const row = document.createElement('p');
-                        row.textContent = item.tool + ': ' + item.opens + ' opens';
+                        const readableName = toolNames[item.tool] || item.tool.replace(/[-_]/g, ' ').replace(/\\b\\w/g, char => char.toUpperCase());
+                        row.textContent = readableName + ': ' + item.opens + ' opens';
                         top.append(row);
                     });
                     daily.replaceChildren();
