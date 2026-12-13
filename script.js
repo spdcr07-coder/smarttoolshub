@@ -1229,6 +1229,12 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                 <button class="action-btn" id="studioDeleteProject" type="button">Delete project</button>
             </div>
             <div class="studio-two">
+                <button class="action-btn" id="studioExportProject" type="button">Export selected project JSON</button>
+                <button class="action-btn" id="studioImportProjectButton" type="button">Import project JSON</button>
+            </div>
+            <input id="studioImportProjectFile" type="file" accept="application/json,.json" hidden>
+
+            <div class="studio-two">
                 <button class="action-btn" id="studioRestoreDraft" type="button">Restore saved project</button>
                 <button class="action-btn" id="studioClearDraft" type="button">Clear saved project</button>
             </div>
@@ -1401,6 +1407,71 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
             localStorage.setItem(projectsKey, JSON.stringify(projects));
             refreshProjectList();
             draftStatus.textContent = 'Selected project deleted from this device.';
+        };
+        document.getElementById('studioExportProject').onclick = () => {
+            const id = document.getElementById('studioProjectList').value;
+            const project = readProjects().find(item => item.id === id);
+            if (!project) { draftStatus.textContent = 'Choose a saved project to export first.'; return; }
+            try {
+                const payload = {
+                    app: 'SmartToolsHub Design Studio',
+                    formatVersion: 1,
+                    exportedAt: new Date().toISOString(),
+                    project: { name: project.name, fields: project.fields || {}, media: project.media || null, logo: project.logo || null }
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = (project.name || 'design-project').replace(/[^a-z0-9_-]+/gi, '-').replace(/^-|-$/g, '') + '.json';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                draftStatus.textContent = 'Project JSON exported. Keep the file to import it on another device.';
+            } catch (error) {
+                draftStatus.textContent = 'Export failed. Please try again.';
+            }
+        };
+        const importProjectInput = document.getElementById('studioImportProjectFile');
+        document.getElementById('studioImportProjectButton').onclick = () => importProjectInput.click();
+        importProjectInput.onchange = async () => {
+            const file = importProjectInput.files && importProjectInput.files[0];
+            if (!file) return;
+            try {
+                if (file.size > 3 * 1024 * 1024) throw new Error('size');
+                const payload = JSON.parse(await file.text());
+                if (!payload || payload.app !== 'SmartToolsHub Design Studio' || payload.formatVersion !== 1 || !payload.project || typeof payload.project.fields !== 'object' || !payload.project.fields || Array.isArray(payload.project.fields)) throw new Error('format');
+                const safeImage = value => value == null || (typeof value === 'string' && value.length <= 1100000 && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(value));
+                if (!safeImage(payload.project.media) || !safeImage(payload.project.logo)) throw new Error('image');
+                const fields = {};
+                draftFields.forEach(id => {
+                    const value = payload.project.fields[id];
+                    if (typeof value === 'string' || typeof value === 'boolean' || typeof value === 'number') fields[id] = value;
+                });
+                const name = String(payload.project.name || 'Imported project').trim().slice(0, 50) || 'Imported project';
+                const projects = readProjects();
+                const imported = {
+                    id: 'p-' + Date.now() + '-' + Math.random().toString(36).slice(2,7),
+                    name,
+                    fields,
+                    media: payload.project.media || null,
+                    logo: payload.project.logo || null,
+                    updatedAt: new Date().toISOString()
+                };
+                projects.unshift(imported);
+                localStorage.setItem(projectsKey, JSON.stringify(projects.slice(0,10)));
+                refreshProjectList(imported.id);
+                document.getElementById('studioProjectName').value = imported.name;
+                await applyProject(imported);
+                draftStatus.textContent = 'Project imported and opened. It is now saved on this device.';
+            } catch (error) {
+                draftStatus.textContent = error.message === 'size'
+                    ? 'This JSON file is too large. Please use a file under 3 MB.'
+                    : 'Import failed. Please choose a valid SmartToolsHub Design Studio JSON file.';
+            } finally {
+                importProjectInput.value = '';
+            }
         };
         refreshProjectList();
         document.getElementById('studioRestoreDraft').onclick = restoreStudioDraft;
