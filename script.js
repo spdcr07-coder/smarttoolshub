@@ -1123,6 +1123,22 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
             </select>
             <label class="field-label" for="studioTextSize">Headline size</label>
             <input id="studioTextSize" type="range" min="70" max="140" value="100">
+            <label class="field-label" for="studioSubtitlePosition">Subtitle position</label>
+            <select id="studioSubtitlePosition">
+                <option value="below">Below headline</option>
+                <option value="top">Top</option>
+                <option value="bottom">Bottom</option>
+            </select>
+            <label class="field-label" for="studioSubtitleSize">Subtitle size</label>
+            <input id="studioSubtitleSize" type="range" min="60" max="150" value="100">
+            <label class="field-label" for="studioSubtitleColor">Subtitle color</label>
+            <input id="studioSubtitleColor" type="color" value="#ffffff">
+            <label class="field-label" for="studioLineSpacing">Headline line spacing</label>
+            <input id="studioLineSpacing" type="range" min="90" max="150" value="116">
+            <div class="studio-two">
+                <label><input id="studioShadow" type="checkbox" checked> Text shadow</label>
+                <label><input id="studioOutline" type="checkbox"> Text outline</label>
+            </div>
             <label class="field-label" for="studioFont">Text font style</label>
             <select id="studioFont">
                 <option value="modern">Modern</option>
@@ -1260,6 +1276,12 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                 const bgColor = document.getElementById('studioBg').value || '#172554';
                 const textPosition = document.getElementById('studioTextPosition').value;
                 const textScale = Number(document.getElementById('studioTextSize').value || 100) / 100;
+                const subtitlePosition = document.getElementById('studioSubtitlePosition').value;
+                const subtitleScale = Number(document.getElementById('studioSubtitleSize').value || 100) / 100;
+                const subtitleColor = document.getElementById('studioSubtitleColor').value || textColor;
+                const lineSpacing = Number(document.getElementById('studioLineSpacing').value || 116) / 100;
+                const useShadow = document.getElementById('studioShadow').checked;
+                const useOutline = document.getElementById('studioOutline').checked;
                 const fontChoice = document.getElementById('studioFont').value;
                 const fontFamily = {
                     modern: 'Arial, sans-serif',
@@ -1392,16 +1414,34 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                         textPosition === 'bottom' ? h*.76 : autoStartY;
                     ctx.fillStyle = textColor;
                     visibleLines.forEach((ln,i) => {
-                        ctx.shadowColor = 'rgba(0,0,0,.45)';
-                        ctx.shadowBlur = Math.max(3,w*.006);
-                        ctx.fillText(ln,x,startY+i*titleFont*1.16,w*.82);
+                        const lineY = startY + i*titleFont*lineSpacing;
+                        ctx.shadowColor = useShadow ? 'rgba(0,0,0,.65)' : 'transparent';
+                        ctx.shadowBlur = useShadow ? Math.max(3,w*.008) : 0;
+                        if (useOutline) {
+                            ctx.lineWidth = Math.max(2,w*.0035);
+                            ctx.strokeStyle = 'rgba(0,0,0,.9)';
+                            ctx.strokeText(ln,x,lineY,w*.82);
+                        }
+                        ctx.fillText(ln,x,lineY,w*.82);
                     });
                     ctx.shadowBlur = 0;
-
+                    const titleBlockBottom = startY + Math.max(0,visibleLines.length-1)*titleFont*lineSpacing;
                     if (subtitle) {
-                        ctx.font = '500 ' + subtitleFont + 'px ' + fontFamily;
-                        ctx.fillStyle = textColor;
-                        ctx.fillText(subtitle,x,startY+visibleLines.length*titleFont*1.16+subtitleFont*.8,w*.82);
+                        const subFontPx = Math.max(14,Math.round(subtitleFont*subtitleScale));
+                        ctx.font = '500 ' + subFontPx + 'px ' + fontFamily;
+                        ctx.fillStyle = subtitleColor;
+                        let subY = titleBlockBottom + subFontPx*1.35;
+                        if (subtitlePosition === 'top') subY = h*.16 + subFontPx;
+                        if (subtitlePosition === 'bottom') subY = h*.91;
+                        ctx.shadowColor = useShadow ? 'rgba(0,0,0,.65)' : 'transparent';
+                        ctx.shadowBlur = useShadow ? Math.max(2,w*.005) : 0;
+                        if (useOutline) {
+                            ctx.lineWidth = Math.max(2,w*.0025);
+                            ctx.strokeStyle = 'rgba(0,0,0,.9)';
+                            ctx.strokeText(subtitle,x,subY,w*.82);
+                        }
+                        ctx.fillText(subtitle,x,subY,w*.82);
+                        ctx.shadowBlur = 0;
                     }
 
                     ctx.font = '700 ' + Math.max(13,Math.round(w*.022)) + 'px Arial';
