@@ -771,19 +771,31 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
             showTool(
                 tool === 'title' ? 'YouTube Title & Description Generator' : 'Hashtag Generator',
                 `
+                    ${tool === 'title' ? `
+                        <label class="field-label" for="socialPlatformSelect">Select Social Media Platform</label>
+                        <select id="socialPlatformSelect" class="field-input">
+                            <option value="youtube">YouTube</option><option value="instagram">Instagram</option>
+                            <option value="facebook">Facebook</option><option value="tiktok">TikTok</option>
+                            <option value="x">X</option><option value="reddit">Reddit</option>
+                            <option value="pinterest">Pinterest</option><option value="linkedin">LinkedIn</option>
+                            <option value="threads">Threads</option><option value="whatsapp">WhatsApp Status</option>
+                            <option value="snapchat">Snapchat</option><option value="rednote">RedNote (小红书)</option>
+                        </select>
+                        <small id="platformLimitInfo" class="field-help">Choose a platform for matching title and description lengths.</small>
+                    ` : ''}
                     <label class="field-label">Enter your video topic</label>
                     <input id="topicInput" placeholder="Example: Easy Cooking Tips">
 
                     <button class="action-btn" id="generateText" type="button">Generate</button>
 
                     ${tool === 'title' ? `
-                        <label class="field-label">Generated YouTube Titles</label>
+                        <label class="field-label">Generated Titles</label>
                         <div id="textResult" class="result" aria-live="polite">Your title ideas will appear here</div>
                         <span id="copyTitleStatus" role="status" aria-live="polite"></span>
                         <label class="field-label" for="descriptionTitleSelect">Select a title to create its matching description</label>
                         <select id="descriptionTitleSelect" class="field-input"></select>
 
-                        <label class="field-label">YouTube Description (approximately 1,000 words)</label>
+                        <label class="field-label">Platform Description (automatically sized for the selected platform)</label>
                         <textarea id="descriptionResult" class="result" rows="18" readonly placeholder="Your video description will appear here"></textarea>
                         <button class="action-btn" id="copyDescription" type="button">Copy Description</button>
                         <span id="copyDescriptionStatus" role="status" aria-live="polite"></span>
@@ -830,77 +842,62 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
                 }
 
                 if (tool === 'title') {
-                    const titles = [
-                        `${topic} | Complete Guide for Beginners`,
-                        `I Tried ${topic} — Here's What Happened`,
-                        `Top Tips for ${topic} You Should Know`,
-                        `The Ultimate ${topic} Guide`,
-                        `${topic}: Important Tips, Ideas and Things to Know`
-                    ];
-                    output.replaceChildren();
-                    titles.forEach((title, index) => {
-                        const card = document.createElement('div');
-                        card.className = 'title-result-item';
-                        card.style.cssText = 'display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px;margin:8px 0;border:1px solid var(--border-color, #ddd);border-radius:8px;';
-                        const text = document.createElement('span');
-                        text.textContent = title;
-                        text.style.cssText = 'flex:1;min-width:180px;overflow-wrap:anywhere;';
-                        const button = document.createElement('button');
-                        button.type = 'button';
-                        button.className = 'action-btn';
-                        button.textContent = 'Copy Title ' + (index + 1);
-                        button.addEventListener('click', () => copyText(title, document.getElementById('copyTitleStatus')));
-                        card.append(text, button);
-                        output.appendChild(card);
-                    });
-
-                    const sections = [
-                        `Welcome to this video all about ${topic}! In this video, we take a clear and useful look at the subject, explain the main ideas, and share practical information that viewers can follow at their own pace. Whether you are discovering ${topic} for the first time or already know a little about it, this video is designed to give you a helpful starting point and make the subject easier to understand.`,
-                        `WHAT YOU WILL FIND IN THIS VIDEO\nWe explore the key points related to ${topic}, discuss useful ideas, and highlight details that are worth remembering. The aim is to keep the information organised and easy to follow, so you can understand the main subject without feeling overwhelmed. Watch until the end so you do not miss the final tips and summary.`,
-                        `WHY THIS TOPIC MATTERS\nLearning about ${topic} can help you discover new ideas, make more informed choices, and understand the subject from a broader perspective. Different viewers may have different goals, so take the points that are most relevant to your situation and use them as a starting point for your own learning and exploration.`,
-                        `IMPORTANT POINTS TO REMEMBER\nStart with the basics, pay attention to the details, and do not feel that you need to understand everything at once. Review the information whenever you need a reminder. If the video includes a demonstration or examples, pause and follow along at a comfortable pace. Practical learning often becomes easier when you break a larger topic into smaller steps.`,
-                        `HELPFUL IDEAS AND TIPS\nAs you explore ${topic}, compare reliable information, think about your own needs, and check important details before making decisions. Avoid assuming that one method works for everyone. Where the subject involves specialist advice, safety, money, or important personal decisions, use trusted sources and seek qualified guidance when appropriate.`,
-                        `WHO MAY FIND THIS VIDEO USEFUL?\nThis video may be useful for beginners, curious viewers, students, creators, and anyone who wants a straightforward introduction to ${topic}. You can share it with someone who may find the information helpful. If you have experience with this subject, feel free to add a respectful tip or a question in the comments so the community can learn from different perspectives.`,
-                        `CHAPTERS AND VIDEO GUIDE\n00:00 Introduction to ${topic}\n01:00 Understanding the basics\n02:30 Main points and useful ideas\n04:00 Tips and examples\n06:00 Final summary\nNote: These are suggested chapter placeholders. Adjust the timestamps to match the actual video before publishing.`,
-                        `JOIN THE COMMUNITY\nIf you enjoyed this video, consider liking it and subscribing to the channel for more helpful content. Turn on notifications if you want to know when new videos are published. Your feedback helps the channel understand which topics are useful and what should be covered next. Please keep comments friendly, constructive, and relevant to the video.`,
-                        `YOUR QUESTIONS AND FEEDBACK\nWhat would you like to learn next about ${topic}? Is there a point you would like explained in more detail? Leave your question or suggestion in the comments. We may use viewer feedback to plan future videos and make the information clearer. Please remember not to post private information in public comments.`,
-                        `DISCLAIMER\nThis description is a general introduction created from the topic you entered. The exact content of the video may differ, so review and edit this description to match what your video actually contains. Add your own verified links, sources, credits, and relevant details before publishing. Do not include claims, offers, or promises that are not supported by the video.`,
-                        `THANK YOU FOR WATCHING\nThank you for spending your time with this video about ${topic}. We hope you found something useful and that the information gave you a good starting point. Keep learning, stay curious, and come back for more content. If this video helped you, share it with someone who may appreciate it too.`,
-                        `A CLOSER LOOK AT ${topic.toUpperCase()}\nThere is often more than one way to understand a subject. Think about the background, the purpose, and the different viewpoints connected with ${topic}. Looking at the topic from more than one angle can help you notice details that may be missed in a quick overview. Use this video as an introduction, then explore trustworthy resources if you want to learn more.`,
-                        `MAKE THE MOST OF WHAT YOU LEARN\nYou may find it helpful to write down the points that matter most to you. Try applying one idea at a time instead of attempting everything together. If something is unclear, replay that part of the video or look for an additional explanation from a reliable source. Learning is a process, and taking small, thoughtful steps can make new information easier to remember.`,
-                        `CONTENT NOTES\nThis description is intended to help viewers understand the general theme of the video before watching. For the best results, customise it with the exact subjects, examples, products, places, or steps shown in your recording. Remove any section that does not match your video, and add accurate chapter times after the final edit. A clear and honest description helps set the right expectations.`,
-                        `DISCOVER RELATED CONTENT\nIf your channel has other videos connected to ${topic}, add their titles or links here after checking that each link works. You can also include a playlist for viewers who want to continue learning. Keep related recommendations genuinely useful and relevant rather than adding unrelated keywords. Organised links make it easier for viewers to find the next video they may enjoy.`,
-                        `SEARCH TERMS AND TOPIC RELEVANCE\nThe main subject of this video is ${topic}. Use this phrase naturally in the title and description where it accurately describes the content. Add a small number of closely related search phrases only when they fit the actual video. Avoid keyword stuffing, misleading tags, or repeating the same phrase unnecessarily. Clear wording is more helpful to viewers than a long list of unrelated search terms.`,
-                        `A FINAL REMINDER\nBefore publishing, read the complete description once more. Check spelling, chapter times, links, names, credits, and any factual statements. Make sure you have permission to use any third-party images, music, clips, or other material included in the video. Replace the suggested chapter placeholders with real timestamps, and remove any guidance text that is not meant for viewers. A careful final review makes the description more accurate and useful.`
-                    ];
-
-                    const titleSelect = document.getElementById('descriptionTitleSelect');
-                    titleSelect.replaceChildren();
-                    titles.forEach((title, index) => {
-                        const option = document.createElement('option');
-                        option.value = String(index);
-                        option.textContent = title;
-                        titleSelect.appendChild(option);
-                    });
-
-                    const descriptionAngles = [
-                        'beginner-friendly step-by-step overview, explaining the foundations and helping a new viewer get started',
-                        'experience-led story, focusing on what was tried, what was learned, and the key takeaways',
-                        'practical tips and useful recommendations, organised so viewers can quickly understand the most important points',
-                        'complete and structured guide, moving from the basic ideas toward a clearer overall understanding',
-                        'essential facts and important things to know, highlighting useful points and common questions'
-                    ];
-                    const renderSelectedDescription = () => {
-                        const selectedIndex = Number(titleSelect.value) || 0;
-                        const selectedTitle = titles[selectedIndex] || titles[0];
-                        const angle = descriptionAngles[selectedIndex] || descriptionAngles[0];
-                        const selectedIntro = `VIDEO TITLE: ${selectedTitle}\n\nThis video is built around the title “${selectedTitle}”. It takes a ${angle} related to ${topic}. The description below is aligned with this specific title. Review it before publishing and adjust any details to match the actual video.\n\n`;
-                        document.getElementById('descriptionResult').value = selectedIntro + sections.join('\n\n');
-                        document.getElementById('copyDescriptionStatus').textContent = '';
+                    const rules = {
+                        youtube:{name:'YouTube',title:100,desc:5000,style:'video description with an overview, useful details and viewer call to action'},
+                        instagram:{name:'Instagram',title:80,desc:2200,style:'engaging Reel caption with a strong opening and relevant hashtags'},
+                        facebook:{name:'Facebook',title:80,desc:1000,style:'friendly community post with context and a question'},
+                        tiktok:{name:'TikTok',title:80,desc:2200,style:'short video caption with a quick hook and relevant hashtags'},
+                        x:{name:'X',title:70,desc:280,style:'concise post with a direct hook and key message'},
+                        reddit:{name:'Reddit',title:100,desc:5000,style:'community discussion with context and an open question'},
+                        pinterest:{name:'Pinterest',title:100,desc:500,style:'search-friendly Pin title and concise description'},
+                        linkedin:{name:'LinkedIn',title:100,desc:3000,style:'professional post with an insight and practical takeaway'},
+                        threads:{name:'Threads',title:80,desc:500,style:'short conversational post inviting a reply'},
+                        whatsapp:{name:'WhatsApp Status',title:60,desc:700,style:'brief friendly status update'},
+                        snapchat:{name:'Snapchat',title:60,desc:250,style:'very short casual story caption'},
+                        rednote:{name:'RedNote',title:20,desc:1000,style:'compact lifestyle-note caption with a clear hook'}
                     };
-                    titleSelect.onchange = renderSelectedDescription;
-                    renderSelectedDescription();
-                    document.getElementById('copyTitleStatus').textContent = '';
+                    const key=document.getElementById('socialPlatformSelect').value;
+                    const rule=rules[key]||rules.youtube;
+                    document.getElementById('platformLimitInfo').textContent=rule.name+' safe target: title up to '+rule.title+' characters; description up to '+rule.desc+' characters. These are conservative working targets, not guaranteed platform-enforced limits.';
+                    const fit=(value,limit)=>{
+                        const clean=value.replace(/\\s+/g,' ').trim();
+                        if(clean.length<=limit)return clean;
+                        const cut=clean.slice(0,Math.max(0,limit-1)), space=cut.lastIndexOf(' ');
+                        return (space>limit*0.65?cut.slice(0,space):cut).trim()+'…';
+                    };
+                    const titles=[
+                        topic+' | Complete Guide for Beginners',
+                        'I Tried '+topic+' — Here’s What Happened',
+                        'Top Tips for '+topic+' You Should Know',
+                        'The Ultimate '+topic+' Guide',
+                        topic+': Important Tips, Ideas and Things to Know'
+                    ].map(t=>fit(t,rule.title));
+                    output.replaceChildren();
+                    titles.forEach((title,index)=>{
+                        const card=document.createElement('div'); card.className='title-result-item';
+                        card.style.cssText='display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px;margin:8px 0;border:1px solid var(--border-color, #ddd);border-radius:8px;';
+                        const label=document.createElement('span'); label.textContent=title; label.style.cssText='flex:1;min-width:180px;overflow-wrap:anywhere;';
+                        const button=document.createElement('button'); button.type='button'; button.className='action-btn'; button.textContent='Copy Title '+(index+1);
+                        button.addEventListener('click',()=>copyText(title,document.getElementById('copyTitleStatus')));
+                        card.append(label,button); output.appendChild(card);
+                    });
+                    const titleSelect=document.getElementById('descriptionTitleSelect');
+                    titleSelect.replaceChildren();
+                    titles.forEach((title,index)=>{const option=document.createElement('option');option.value=String(index);option.textContent=title;titleSelect.appendChild(option);});
+                    const openers={youtube:'In this video, we explore',instagram:'Here is a quick look at',facebook:'Let’s talk about',tiktok:'Quick guide:',x:'A quick note about',reddit:'I wanted to discuss',pinterest:'Discover ideas about',linkedin:'A useful perspective on',threads:'Let’s discuss',whatsapp:'A quick update about',snapchat:'Today’s topic:',rednote:'来看看'};
+                    const ctas={youtube:'Watch the full video and subscribe for more.',instagram:'Save this post and share your thoughts in the comments.',facebook:'What do you think? Share your experience below.',tiktok:'Follow for more short videos.',x:'What is your take? Reply with a useful point.',reddit:'What would you add? Keep the discussion helpful.',pinterest:'Save this idea to a relevant board.',linkedin:'Share your professional insight in the comments.',threads:'Add your perspective to the conversation.',whatsapp:'Share this status with someone who may find it useful.',snapchat:'Send this to a friend who might enjoy it.',rednote:'欢迎分享你的想法。'};
+                    const renderDescription=()=>{
+                        const n=Number(titleSelect.value)||0, selected=titles[n]||titles[0];
+                        const intro=(openers[key]||openers.youtube)+' '+topic+'. This content follows the selected title “'+selected+'” and is written as a '+rule.style+'.';
+                        const details='Start with the main idea and explain it clearly. Include only examples, steps and details actually shown in your content. Keep the message organised and easy to understand. Use relevant keywords naturally; avoid unrelated hashtags, exaggerated claims or misleading promises. Check facts and links before publishing.';
+                        const description=intro+'\\n\\n'+details+'\\n\\n'+(ctas[key]||ctas.youtube);
+                        document.getElementById('descriptionResult').value=fit(description,rule.desc);
+                        document.getElementById('copyDescriptionStatus').textContent='';
+                    };
+                    titleSelect.onchange=renderDescription;
+                    renderDescription();
+                    document.getElementById('copyTitleStatus').textContent='';
+                    document.getElementById('copyDescriptionStatus').textContent='';
                 } else {
                     output.textContent = topic.split(/\\s+/)
                         .map(word => '#' + word.replace(/[^\\p{L}\\p{N}]/gu, ''))
