@@ -2277,6 +2277,38 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                     downloadControls.append(downloadPng,downloadJpg,downloadWebp,copyImage);
                     wrap.append(heading,previewCanvas,historyControls,downloadControls); previews.appendChild(wrap);
                 });
+                const downloadAllButton=document.createElement('button');
+                downloadAllButton.className='action-btn';
+                downloadAllButton.type='button';
+                downloadAllButton.textContent='Download All 3 PNGs';
+                downloadAllButton.onclick=async()=>{
+                    const canvases=Array.from(previews.querySelectorAll('canvas.studio-canvas'));
+                    if(!canvases.length){status.textContent='No previews are available to download.';return;}
+                    downloadAllButton.disabled=true;
+                    downloadAllButton.textContent='Preparing all PNGs…';
+                    try{
+                        for(let i=0;i<canvases.length;i++){
+                            const blob=await new Promise(resolve=>canvases[i].toBlob(resolve,'image/png'));
+                            if(!blob) throw new Error('Preview '+(i+1)+' could not be prepared.');
+                            const url=URL.createObjectURL(blob);
+                            const link=document.createElement('a');
+                            link.href=url;
+                            link.download='smarttoolshub-preview-'+(i+1)+'.png';
+                            document.body.appendChild(link);
+                            link.click();
+                            link.remove();
+                            setTimeout(()=>URL.revokeObjectURL(url),3000);
+                            if(i<canvases.length-1) await new Promise(resolve=>setTimeout(resolve,600));
+                        }
+                        status.textContent='All preview PNG downloads have been started. If asked, allow multiple downloads in your browser.';
+                    }catch(error){
+                        status.textContent=error.message||'Could not download all previews. Try downloading them one at a time.';
+                    }finally{
+                        downloadAllButton.disabled=false;
+                        downloadAllButton.textContent='Download All 3 PNGs';
+                    }
+                };
+                previews.prepend(downloadAllButton);
                 artwork.close();
                 if (logoBitmap) logoBitmap.close();
                 const remaining = response ? response.headers.get('X-Design-Daily-Remaining') : null;
