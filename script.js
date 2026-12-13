@@ -3007,13 +3007,12 @@ document.querySelectorAll('[data-tool="slug"]').forEach(button => {
 
 // =====================================
 // =====================================
-// SOCIAL TRAFFIC BOOSTER — MEMBERSHIP PLAN PREVIEW
-// Account registration and payment are intentionally not simulated.
-// =====================================
+// SOCIAL TRAFFIC BOOSTER — MEMBERSHIP AND CONTENT REVIEW POLICY
+// Registration, submission storage, human moderation and payments are not live yet.
 document.querySelectorAll('[data-tool="trafficbooster"]').forEach(button => {
     button.addEventListener('click', () => {
-        showTool('Social Traffic Booster — Memberships', `
-            <p class="studio-note">Choose a membership plan to preview the upcoming Social Traffic Booster. Account registration, secure sign-in, moderation review and payments will be activated only after their backend is built and tested.</p>
+        showTool('Social Traffic Booster — Memberships & Review Policy', `
+            <p class="studio-note">Promote compliant blogs, websites, products, services and social posts. Every campaign must pass human review before any promotion. This screen is a policy preview only; submissions are not yet collected or published.</p>
 
             <div class="stb-plan-grid">
                 <section class="stb-plan stb-free">
@@ -3023,8 +3022,8 @@ document.querySelectorAll('[data-tool="trafficbooster"]').forEach(button => {
                     <ul>
                         <li>Basic campaign planning</li>
                         <li>Limited promotion drafts</li>
-                        <li>Basic campaign guidance</li>
-                        <li>Standard review process</li>
+                        <li>Basic marketing guidance</li>
+                        <li>Human review required</li>
                     </ul>
                     <button type="button" class="action-btn stb-plan-choice" data-plan="Free">Choose Free</button>
                 </section>
@@ -3036,23 +3035,24 @@ document.querySelectorAll('[data-tool="trafficbooster"]').forEach(button => {
                         <li>Higher campaign-draft allowance</li>
                         <li>Advanced planning features</li>
                         <li>Expanded campaign reports</li>
-                        <li>Priority support, when available</li>
+                        <li>Human review required</li>
                     </ul>
                     <button type="button" class="action-btn stb-plan-choice" data-plan="Premium">Choose Premium</button>
                 </section>
             </div>
 
             <div class="stb-policy-box">
-                <h3>Required content rules</h3>
-                <p class="studio-note">These rules will apply equally to Free and Premium members.</p>
-                <label><input type="checkbox" class="stb-policy-check"> I will not submit religious, sectarian or political campaigns.</label>
-                <label><input type="checkbox" class="stb-policy-check"> I will not submit campaigns targeting or attacking government institutions or public officials.</label>
-                <label><input type="checkbox" class="stb-policy-check"> I will not submit product promotions or blog promotions.</label>
-                <label><input type="checkbox" class="stb-policy-check"> I will not submit illegal, deceptive, hateful, harassing or otherwise prohibited content.</label>
-                <label><input type="checkbox" class="stb-policy-check"> I will not use bots, spam, fake visits, fake accounts or fake engagement.</label>
-                <label><input type="checkbox" class="stb-policy-check"> I understand that submitted campaigns may be reviewed, rejected or restricted under the published rules.</label>
-                <label><input type="checkbox" class="stb-policy-check"> I understand that checking these boxes does not remove any legal responsibilities that apply to me or to the service.</label>
-                <p class="stb-policy-footnote">This is a plan and policy preview only. No account is created, no password is requested, and no payment is collected here.</p>
+                <h3>Content submission and review rules</h3>
+                <p class="studio-note">The same content standards apply to Free and Premium members.</p>
+                <p class="studio-note"><strong>Allowed for review:</strong> lawful blogs, articles, websites, products, services, portfolios and social-media posts, provided the content follows these rules and the destination platform's policies.</p>
+                <label><input type="checkbox" class="stb-policy-check"> I will submit only content that I own or am authorized to promote, and I am responsible for its accuracy and claims.</label>
+                <label><input type="checkbox" class="stb-policy-check"> I will not submit illegal, fraudulent, deceptive, misleading, hateful, threatening or harassing content.</label>
+                <label><input type="checkbox" class="stb-policy-check"> I will not submit NSFW, sexually explicit, exploitative or adult content, or content promoting adultery/infidelity.</label>
+                <label><input type="checkbox" class="stb-policy-check"> I will not submit sectarian provocation, content intended to offend religious communities, or campaigns attacking or harassing public officials or government institutions.</label>
+                <label><input type="checkbox" class="stb-policy-check"> I will follow the rules of Reddit communities and all other platforms, and will not use bots, spam, fake visits, fake accounts or fake engagement.</label>
+                <label><input type="checkbox" class="stb-policy-check"> I understand that every submission is subject to human review and may be rejected, paused or removed if it appears to breach these rules or applicable law.</label>
+                <label><input type="checkbox" class="stb-policy-check"> I understand that this service does not guarantee legal approval, platform acceptance or traffic, and that these confirmations do not remove legal responsibilities.</label>
+                <p class="stb-policy-footnote">No campaign will be promoted before approval. Human review, secure submission storage, account registration and payments are future development steps and are not active in this preview.</p>
                 <button type="button" class="action-btn" id="stbContinue" disabled>Continue to account setup</button>
                 <p id="stbMembershipStatus" class="field-help" role="status" aria-live="polite">Choose a plan and confirm every rule to continue.</p>
             </div>
@@ -3068,7 +3068,7 @@ document.querySelectorAll('[data-tool="trafficbooster"]').forEach(button => {
                 ? 'Please choose Free or Premium.'
                 : !checks.every(check => check.checked)
                     ? 'Please review and confirm every content rule.'
-                    : selectedPlan + ' plan selected. The secure account setup is the next development step.';
+                    : selectedPlan + ' plan selected. Secure account setup and the moderation workflow still need to be developed.';
         };
         document.querySelectorAll('.stb-plan-choice').forEach(choice => {
             choice.addEventListener('click', () => {
@@ -3080,7 +3080,7 @@ document.querySelectorAll('[data-tool="trafficbooster"]').forEach(button => {
         checks.forEach(check => check.addEventListener('change', updateGate));
         continueButton.addEventListener('click', () => {
             if (!selectedPlan || !checks.every(check => check.checked)) return;
-            status.textContent = 'Preview complete: ' + selectedPlan + ' membership selected. Secure registration, email verification, protected sessions and campaign moderation are not live yet; no account or payment has been created.';
+            status.textContent = 'Policy preview complete: ' + selectedPlan + ' membership selected. This is not a live registration or submission; no account, campaign or payment has been created.';
         });
     });
 });
