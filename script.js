@@ -1254,7 +1254,7 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                     canvas.width = w; canvas.height = h;
                     const ctx = canvas.getContext('2d');
 
-                    // Each concept uses a different crop and composition.
+                    // Give uploaded photos three visibly different art directions.
                     ctx.fillStyle = bgColor;
                     ctx.fillRect(0,0,w,h);
                     const scale = Math.max(w / artwork.width, h / artwork.height);
@@ -1262,9 +1262,40 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                     const offsetX = (w-dw) * concept.focalX;
                     const offsetY = (h-dh) * concept.focalY;
                     ctx.save();
-                    if (concept.mode === 'cinematic') ctx.filter = 'saturate(1.18) contrast(1.12)';
-                    if (concept.mode === 'creative') ctx.filter = 'saturate(1.35) contrast(1.08)';
-                    ctx.drawImage(artwork, offsetX, offsetY, dw, dh);
+                    if (concept.mode === 'professional') {
+                        ctx.filter = 'saturate(.82) contrast(1.08) brightness(.88)';
+                        ctx.drawImage(artwork, offsetX, offsetY, dw, dh);
+                    } else if (concept.mode === 'cinematic') {
+                        ctx.filter = 'saturate(1.28) contrast(1.22) brightness(.78)';
+                        ctx.drawImage(artwork, offsetX - w*.035, offsetY - h*.035, dw*1.07, dh*1.07);
+                        // Subtle cinematic letterbox bars.
+                        ctx.filter = 'none';
+                        ctx.fillStyle = 'rgba(0,0,0,.78)';
+                        ctx.fillRect(0,0,w,h*.055);
+                        ctx.fillRect(0,h*.945,w,h*.055);
+                    } else {
+                        // Creative split composition: large image crop plus a framed detail crop.
+                        ctx.filter = 'saturate(1.48) contrast(1.16)';
+                        ctx.drawImage(artwork, offsetX, offsetY, dw, dh);
+                        ctx.filter = 'none';
+                        ctx.fillStyle = 'rgba(9,15,38,.34)';
+                        ctx.fillRect(0,0,w,h);
+                        const insetW = w*.34, insetH = h*.34;
+                        const insetX = w*.08, insetY = h*.09;
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.roundRect(insetX,insetY,insetW,insetH,Math.max(12,w*.018));
+                        ctx.clip();
+                        const detailScale = Math.max(insetW/artwork.width,insetH/artwork.height)*1.65;
+                        const detailW = artwork.width*detailScale, detailH = artwork.height*detailScale;
+                        ctx.drawImage(artwork,(insetW-detailW)*.62,(insetH-detailH)*.38,detailW,detailH);
+                        ctx.restore();
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = Math.max(5,w*.006);
+                        ctx.beginPath();
+                        ctx.roundRect(insetX,insetY,insetW,insetH,Math.max(12,w*.018));
+                        ctx.stroke();
+                    }
                     ctx.restore();
 
                     const accent = index===0 ? '#62d8c4' : index===1 ? '#ffb347' : '#ff5c8a';
