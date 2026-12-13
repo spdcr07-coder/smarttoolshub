@@ -214,6 +214,66 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
             return;
         }
 
+        if (tool === 'aistories') {
+            showTool('AI Stories', `
+                <p class="studio-note">Create an original, family-friendly story. AI generation uses the same shared daily free AI allowance as AI Design Studio.</p>
+                <label class="field-label" for="storyTopic">Story idea or topic</label>
+                <textarea id="storyTopic" class="field-input" rows="3" maxlength="500" placeholder="For example: a child discovers a hidden garden..."></textarea>
+                <div class="studio-two">
+                    <div><label class="field-label" for="storyLanguage">Language</label>
+                    <select id="storyLanguage" class="field-input"><option value="Urdu">Urdu</option><option value="Hindi">Hindi</option><option value="English">English</option></select></div>
+                    <div><label class="field-label" for="storyGenre">Story type</label>
+                    <select id="storyGenre" class="field-input"><option>Motivational</option><option>Moral</option><option>Adventure</option><option>Comedy</option><option>Fantasy</option><option>Children's</option><option>Friendship</option></select></div>
+                </div>
+                <div class="studio-two">
+                    <div><label class="field-label" for="storyLength">Length</label>
+                    <select id="storyLength" class="field-input"><option value="short">Short (250–350 words)</option><option value="medium" selected>Medium (450–600 words)</option><option value="long">Long (700–850 words)</option></select></div>
+                    <div><label class="field-label" for="storyAudience">Audience</label>
+                    <select id="storyAudience" class="field-input"><option>General audience</option><option>Children and families</option><option>Teens</option></select></div>
+                </div>
+                <button type="button" class="action-btn" id="generateStory">Generate Story</button>
+                <div id="storyStatus" class="result" aria-live="polite"></div>
+                <div id="storyOutput" class="result" style="white-space:pre-wrap;line-height:1.8"></div>
+                <button type="button" class="action-btn" id="copyStory" hidden>Copy Story</button>
+                <p class="studio-note">Please avoid entering private or sensitive personal information. Stories are AI-generated and may need editing.</p>
+            `);
+            const topic = document.getElementById('storyTopic');
+            const generate = document.getElementById('generateStory');
+            const status = document.getElementById('storyStatus');
+            const output = document.getElementById('storyOutput');
+            const copy = document.getElementById('copyStory');
+            generate.addEventListener('click', async () => {
+                const idea = topic.value.trim();
+                if (!idea) { status.textContent = 'Please enter a story idea first.'; topic.focus(); return; }
+                generate.disabled = true; copy.hidden = true; output.textContent = '';
+                status.textContent = 'Creating your story… this may take a little while.';
+                try {
+                    const response = await fetch('/api/story', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            topic: idea,
+                            language: document.getElementById('storyLanguage').value,
+                            genre: document.getElementById('storyGenre').value,
+                            length: document.getElementById('storyLength').value,
+                            audience: document.getElementById('storyAudience').value
+                        })
+                    });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.message || data.error || 'Story generation failed. Please try again.');
+                    output.textContent = data.story;
+                    status.textContent = 'Your story is ready.';
+                    copy.hidden = false;
+                } catch (error) {
+                    status.textContent = error.message || 'Could not create the story. Please try again later.';
+                } finally { generate.disabled = false; }
+            });
+            copy.addEventListener('click', async () => {
+                try { await navigator.clipboard.writeText(output.textContent); copy.textContent = 'Copied!'; }
+                catch { status.textContent = 'Please select and copy the story manually.'; }
+            });
+            return;
+        }
+
         // =====================================
         // YOUTUBE THUMBNAIL MAKER
         // =====================================
