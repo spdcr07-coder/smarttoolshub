@@ -1218,6 +1218,11 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
             </div>
             <label class="field-label" for="studioDirection">Text direction</label>
             <select id="studioDirection"><option value="ltr">English / Left to right</option><option value="rtl">Urdu / Right to left</option></select>
+            <div class="studio-two">
+                <button class="action-btn" id="studioRestoreDraft" type="button">Restore saved project</button>
+                <button class="action-btn" id="studioClearDraft" type="button">Clear saved project</button>
+            </div>
+            <div id="studioDraftStatus" class="field-hint" aria-live="polite">Your settings are saved automatically on this device.</div>
             <button class="action-btn" id="studioGenerate" type="button">Generate 3 design previews</button>
             <div id="studioStatus" class="result" aria-live="polite"></div>
             <div id="studioPreviews" class="studio-previews"></div>
@@ -1236,6 +1241,122 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
         let mediaImage = null;
         let logoImage = null;
         let videoUrl = null;
+
+        // Local draft recovery: settings and small uploaded images stay on this device.
+        const draftKey = 'smarttoolshub-designstudio-draft-v1';
+        const draftStatus = document.getElementById('studioDraftStatus');
+        const draftFields = [
+            'studioPlatform','studioPrompt','studioSticker','studioStickerSize',
+            'studioStickerRotation','studioLogoPosition','studioLogoSize',
+            'studioHeadline','studioExtraText','studioExtraColor','studioExtraSize',
+            'studioActiveLayer','studioSub','studioTextPosition','studioTextSize',
+            'studioSubtitlePosition','studioSubtitleSize','studioSubtitleColor',
+            'studioLineSpacing','studioShadow','studioOutline','studioTextPanel',
+            'studioDecoration','studioFont','studioStyle','studioBg','studioColor',
+            'studioDirection'
+        ];
+        let draftTimer = null;
+        let draftMediaData = null;
+        let draftLogoData = null;
+        const readFileAsDataURL = file => new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+        const saveStudioDraft = () => {
+            clearTimeout(draftTimer);
+            draftTimer = setTimeout(() => {
+                try {
+                    const fields = {};
+                    draftFields.forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el) fields[id] = el.type === 'checkbox' ? el.checked : el.value;
+                    });
+                    localStorage.setItem(draftKey, JSON.stringify({
+                        fields, media: draftMediaData, logo: draftLogoData,
+                        savedAt: new Date().toISOString()
+                    }));
+                    draftStatus.textContent = 'Draft auto-saved on this device.';
+                } catch (error) {
+                    draftStatus.textContent = 'Settings could not be saved. Device storage may be full.';
+                }
+            }, 350);
+        };
+        const loadDraftImage = dataUrl => new Promise((resolve, reject) => {
+            if (!dataUrl) return resolve(null);
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = reject;
+            img.src = dataUrl;
+        });
+        const restoreStudioDraft = async () => {
+            try {
+                const raw = localStorage.getItem(draftKey);
+                if (!raw) {
+                    draftStatus.textContent = 'No saved project was found on this device.';
+                    return;
+                }
+                const draft = JSON.parse(raw);
+                Object.entries(draft.fields || {}).forEach(([id,value]) => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    if (el.type === 'checkbox') el.checked = Boolean(value);
+                    else el.value = value;
+                });
+                if (draft.media) {
+                    mediaImage = await loadDraftImage(draft.media);
+                    draftMediaData = draft.media;
+                }
+                if (draft.logo) {
+                    logoImage = await loadDraftImage(draft.logo);
+                    draftLogoData = draft.logo;
+                }
+                draftStatus.textContent = 'Saved project restored. Generate previews to continue editing.';
+                status.textContent = 'Your saved settings and available images have been restored.';
+            } catch (error) {
+                draftStatus.textContent = 'The saved project could not be restored. You can clear it and start again.';
+            }
+        };
+        document.getElementById('studioRestoreDraft').onclick = restoreStudioDraft;
+        document.getElementById('studioClearDraft').onclick = () => {
+            localStorage.removeItem(draftKey);
+            draftMediaData = null;
+            draftLogoData = null;
+            draftStatus.textContent = 'Saved project cleared from this device.';
+        };
+        draftFields.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.addEventListener('input', saveStudioDraft);
+                el.addEventListener('change', saveStudioDraft);
+            }
+        });
+        imageInput.addEventListener('change', async () => {
+            const file = imageInput.files && imageInput.files[0];
+            if (!file) return;
+            if (file.size <= 700 * 1024) {
+                try { draftMediaData = await readFileAsDataURL(file); saveStudioDraft(); }
+                catch (error) { draftMediaData = null; }
+            } else {
+                draftMediaData = null;
+                draftStatus.textContent = 'Settings will be saved, but this large image must be uploaded again after refresh.';
+                saveStudioDraft();
+            }
+        });
+        logoInput.addEventListener('change', async () => {
+            const file = logoInput.files && logoInput.files[0];
+            if (!file) return;
+            if (file.size <= 700 * 1024) {
+                try { draftLogoData = await readFileAsDataURL(file); saveStudioDraft(); }
+                catch (error) { draftLogoData = null; }
+            } else {
+                draftLogoData = null;
+                draftStatus.textContent = 'Settings will be saved, but this large logo must be uploaded again after refresh.';
+                saveStudioDraft();
+            }
+        });
+        saveStudioDraft();
 
         logoInput.onchange = () => {
             const file = logoInput.files[0];
