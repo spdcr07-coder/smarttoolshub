@@ -1024,3 +1024,7 @@ footer small {
 }
 #qrSize { cursor: pointer; padding: 0; }
 
+
+
+/* HOT TOOL BADGE */
+.hot-tool-tag { display:inline-flex; align-self:flex-start; width:max-content; margin-top:6px; padding:4px 7px; border:1px solid #ff9b4a66; border-radius:999px; background:#ff8b3518; color:#ffb36b; letter-spacing:.8px; font-size:8px; }
