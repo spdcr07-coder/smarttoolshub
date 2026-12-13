@@ -771,18 +771,16 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
             showTool(
                 tool === 'title' ? 'YouTube Title & Description Generator' : 'Hashtag Generator',
                 `
-                    ${tool === 'title' ? `
-                        <label class="field-label" for="socialPlatformSelect">Select Social Media Platform</label>
-                        <select id="socialPlatformSelect" class="field-input">
-                            <option value="youtube">YouTube</option><option value="instagram">Instagram</option>
-                            <option value="facebook">Facebook</option><option value="tiktok">TikTok</option>
-                            <option value="x">X</option><option value="reddit">Reddit</option>
-                            <option value="pinterest">Pinterest</option><option value="linkedin">LinkedIn</option>
-                            <option value="threads">Threads</option><option value="whatsapp">WhatsApp Status</option>
-                            <option value="snapchat">Snapchat</option><option value="rednote">RedNote (小红书)</option>
-                        </select>
-                        <small id="platformLimitInfo" class="field-help">Choose a platform for matching title and description lengths.</small>
-                    ` : ''}
+                    <label class="field-label" for="socialPlatformSelect">Select Social Media Platform</label>
+                    <select id="socialPlatformSelect" class="field-input">
+                        <option value="youtube">YouTube</option><option value="instagram">Instagram</option>
+                        <option value="facebook">Facebook</option><option value="tiktok">TikTok</option>
+                        <option value="x">X</option><option value="reddit">Reddit</option>
+                        <option value="pinterest">Pinterest</option><option value="linkedin">LinkedIn</option>
+                        <option value="threads">Threads</option><option value="whatsapp">WhatsApp Status</option>
+                        <option value="snapchat">Snapchat</option><option value="rednote">RedNote (小红书)</option>
+                    </select>
+                    <small id="platformLimitInfo" class="field-help">Choose a platform to tailor your results.</small>
                     <label class="field-label">Enter your video topic</label>
                     <input id="topicInput" placeholder="Example: Easy Cooking Tips">
 
@@ -794,13 +792,19 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
                         <span id="copyTitleStatus" role="status" aria-live="polite"></span>
                         <label class="field-label" for="descriptionTitleSelect">Select a title to create its matching description</label>
                         <select id="descriptionTitleSelect" class="field-input"></select>
-
-                        <label class="field-label">Platform Description (automatically sized for the selected platform)</label>
-                        <textarea id="descriptionResult" class="result" rows="18" readonly placeholder="Your video description will appear here"></textarea>
+                        <label class="field-label">Platform Description</label>
+                        <textarea id="descriptionResult" class="result" rows="18" readonly placeholder="Your description will appear here"></textarea>
                         <button class="action-btn" id="copyDescription" type="button">Copy Description</button>
                         <span id="copyDescriptionStatus" role="status" aria-live="polite"></span>
                     ` : `
-                        <div class="result" id="textResult"></div>
+                        <label class="field-label">Generated Hashtags</label>
+                        <div class="result" id="textResult" aria-live="polite">Your hashtags will appear here</div>
+                        <button class="action-btn" id="copyAllHashtags" type="button">Copy All Hashtags</button>
+                        <span id="copyHashtagStatus" role="status" aria-live="polite"></span>
+                        <label class="field-label">Platform Caption / Description</label>
+                        <textarea id="hashtagDescription" class="result" rows="10" readonly placeholder="Your caption will appear here"></textarea>
+                        <button class="action-btn" id="copyHashtagDescription" type="button">Copy Caption</button>
+                        <span id="copyHashtagDescriptionStatus" role="status" aria-live="polite"></span>
                     `}
                 `
             );
@@ -899,16 +903,54 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
                     document.getElementById('copyTitleStatus').textContent='';
                     document.getElementById('copyDescriptionStatus').textContent='';
                 } else {
-                    output.textContent = topic.split(/\\s+/)
-                        .map(word => '#' + word.replace(/[^\\p{L}\\p{N}]/gu, ''))
-                        .concat(['#YouTube', '#Shorts', '#ContentCreator'])
-                        .join(' ');
+                    const hashtagRules = {
+                        youtube:{name:'YouTube',limit:15,desc:5000,tags:['YouTube','YouTubeShorts','VideoCreator','Subscribe']},
+                        instagram:{name:'Instagram',limit:30,desc:2200,tags:['Instagram','InstaDaily','Reels','ExplorePage']},
+                        facebook:{name:'Facebook',limit:15,desc:1000,tags:['Facebook','Community','Trending','Share']},
+                        tiktok:{name:'TikTok',limit:10,desc:2200,tags:['TikTok','ForYou','FYP','TikTokVideo']},
+                        x:{name:'X',limit:5,desc:280,tags:['X','Trending','Discussion']},
+                        reddit:{name:'Reddit',limit:5,desc:5000,tags:['Reddit','Discussion','Community']},
+                        pinterest:{name:'Pinterest',limit:20,desc:500,tags:['Pinterest','Ideas','Inspiration','DIY']},
+                        linkedin:{name:'LinkedIn',limit:5,desc:3000,tags:['LinkedIn','Professional','Career','Learning']},
+                        threads:{name:'Threads',limit:10,desc:500,tags:['Threads','Conversation','Community']},
+                        whatsapp:{name:'WhatsApp Status',limit:10,desc:700,tags:['WhatsAppStatus','Status','Share']},
+                        snapchat:{name:'Snapchat',limit:5,desc:250,tags:['Snapchat','SnapStory','Daily']},
+                        rednote:{name:'RedNote',limit:10,desc:1000,tags:['RedNote','Lifestyle','Inspiration']}
+                    };
+                    const key=document.getElementById('socialPlatformSelect').value;
+                    const rule=hashtagRules[key]||hashtagRules.youtube;
+                    const cleanWords=topic.split(/\\s+/).map(word=>word.replace(/[^\\p{L}\\p{N}]/gu,'')).filter(Boolean);
+                    const topicTags=cleanWords.map(word=>'#'+word);
+                    const tags=[...new Set([...topicTags,...rule.tags.map(tag=>'#'+tag)])].slice(0,rule.limit);
+                    const tagStatus=document.getElementById('copyHashtagStatus');
+                    output.replaceChildren();
+                    tags.forEach((tag,index)=>{
+                        const card=document.createElement('div'); card.className='title-result-item';
+                        card.style.cssText='display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px;margin:8px 0;border:1px solid var(--border-color, #ddd);border-radius:8px;';
+                        const label=document.createElement('span'); label.textContent=tag; label.style.cssText='flex:1;min-width:120px;overflow-wrap:anywhere;';
+                        const button=document.createElement('button'); button.type='button'; button.className='action-btn'; button.textContent='Copy Hashtag '+(index+1);
+                        button.addEventListener('click',()=>copyText(tag,tagStatus));
+                        card.append(label,button); output.appendChild(card);
+                    });
+                    document.getElementById('platformLimitInfo').textContent=rule.name+': up to '+rule.limit+' suggested hashtags. This is a conservative working target, not a guaranteed platform limit.';
+                    const caption='Explore '+topic+' with this post. Find helpful ideas, useful information and relevant details about the topic. Save this post or share your thoughts with the community.\\n\\n'+tags.join(' ');
+                    const fitCaption=caption.length>rule.desc?caption.slice(0,Math.max(0,rule.desc-1)).trimEnd()+'…':caption;
+                    document.getElementById('hashtagDescription').value=fitCaption;
+                    document.getElementById('copyHashtagDescriptionStatus').textContent='';
+                    tagStatus.textContent='';
                 }
             };
 
             if (tool === 'title') {
                 document.getElementById('copyDescription').onclick = () =>
                     copyText(document.getElementById('descriptionResult').value, document.getElementById('copyDescriptionStatus'));
+            } else {
+                document.getElementById('copyAllHashtags').onclick = () => {
+                    const tags=Array.from(document.querySelectorAll('#textResult .title-result-item span')).map(el=>el.textContent);
+                    copyText(tags.join(' '),document.getElementById('copyHashtagStatus'));
+                };
+                document.getElementById('copyHashtagDescription').onclick = () =>
+                    copyText(document.getElementById('hashtagDescription').value,document.getElementById('copyHashtagDescriptionStatus'));
             }
         }
 
