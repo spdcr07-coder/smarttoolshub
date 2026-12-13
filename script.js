@@ -1121,6 +1121,11 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                 <option value="🎯">Target 🎯</option>
                 <option value="💡">Idea 💡</option>
             </select>
+            <label class="field-label" for="studioStickerSize">Sticker size</label>
+            <input id="studioStickerSize" type="range" min="50" max="180" value="100">
+            <label class="field-label" for="studioStickerRotation">Sticker rotation</label>
+            <input id="studioStickerRotation" type="range" min="0" max="360" value="0">
+            <small class="field-hint">After generating, drag the sticker on the preview to move it.</small>
             <label class="field-label" for="studioLogoPosition">Logo position</label>
             <select id="studioLogoPosition">
                 <option value="top-right">Top right</option>
@@ -1422,18 +1427,6 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                     }
                     ctx.restore();
 
-                    // Add one optional emoji sticker as a decorative accent.
-                    if (selectedSticker !== 'none') {
-                        ctx.save();
-                        ctx.font = Math.round(Math.min(w*.095,h*.12)) + 'px Arial';
-                        ctx.textAlign = 'center';
-                        ctx.textBaseline = 'middle';
-                        ctx.shadowColor = 'rgba(0,0,0,.45)';
-                        ctx.shadowBlur = Math.max(3,w*.006);
-                        ctx.fillText(selectedSticker,w*.88,h*.22);
-                        ctx.restore();
-                    }
-
                     const accent = index===0 ? '#62d8c4' : index===1 ? '#ffb347' : '#ff5c8a';
                     let titleFont = Math.max(24, Math.round(w*(index===2 ? .075 : .065) * textScale));
                     const subtitleFont = Math.max(16, Math.round(w*.026));
@@ -1597,6 +1590,10 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                     const extraColor = document.getElementById('studioExtraColor').value || '#ffffff';
                     const extraSize = Number(document.getElementById('studioExtraSize').value || 85) / 100;
                     const logoSizeFactor = Number(document.getElementById('studioLogoSize').value || 100) / 100;
+                    const stickerSizeFactor = Number(document.getElementById('studioStickerSize').value || 100) / 100;
+                    const stickerRotation = Number(document.getElementById('studioStickerRotation').value || 0) * Math.PI / 180;
+                    const stickerFontSize = Math.max(24,Math.round(Math.min(w*.095,h*.12)*stickerSizeFactor));
+                    let stickerX = w*.88, stickerY = h*.22, draggingSticker = false;
                     const logoScale = logoBitmap ? Math.min((w*.17)/logoBitmap.width,(h*.15)/logoBitmap.height)*logoSizeFactor : 0;
                     const logoW = logoBitmap ? logoBitmap.width*logoScale : 0;
                     const logoH = logoBitmap ? logoBitmap.height*logoScale : 0;
@@ -1613,6 +1610,18 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                             previewCtx.shadowColor = 'rgba(0,0,0,.45)';
                             previewCtx.shadowBlur = Math.max(4,w*.008);
                             previewCtx.drawImage(logoBitmap,logoX,logoY,logoW,logoH);
+                            previewCtx.restore();
+                        }
+                        if (selectedSticker !== 'none') {
+                            previewCtx.save();
+                            previewCtx.translate(stickerX,stickerY);
+                            previewCtx.rotate(stickerRotation);
+                            previewCtx.font = stickerFontSize + 'px Arial';
+                            previewCtx.textAlign = 'center';
+                            previewCtx.textBaseline = 'middle';
+                            previewCtx.shadowColor = 'rgba(0,0,0,.5)';
+                            previewCtx.shadowBlur = Math.max(3,w*.006);
+                            previewCtx.fillText(selectedSticker,0,0);
                             previewCtx.restore();
                         }
                         if (extraText) {
@@ -1644,6 +1653,13 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                         };
                         previewCanvas.addEventListener('pointerdown', event => {
                             const p = getCanvasPoint(event);
+                            if (selectedSticker !== 'none' && Math.abs(p.x-stickerX) < stickerFontSize*.9 && Math.abs(p.y-stickerY) < stickerFontSize*.9) {
+                                draggingSticker = true;
+                                previewCanvas.setPointerCapture(event.pointerId);
+                                previewCanvas.style.cursor = 'grabbing';
+                                event.preventDefault();
+                                return;
+                            }
                             if (logoBitmap && p.x >= logoX-12 && p.x <= logoX+logoW+12 && p.y >= logoY-12 && p.y <= logoY+logoH+12) {
                                 draggingLogo = true;
                                 previewCanvas.setPointerCapture(event.pointerId);
@@ -1661,7 +1677,10 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                         previewCanvas.addEventListener('pointermove', event => {
                             if (!draggingExtra && !draggingLogo) return;
                             const p = getCanvasPoint(event);
-                            if (draggingLogo) {
+                            if (draggingSticker) {
+                                stickerX = Math.max(stickerFontSize*.55,Math.min(w-stickerFontSize*.55,p.x));
+                                stickerY = Math.max(stickerFontSize*.55,Math.min(h-stickerFontSize*.55,p.y));
+                            } else if (draggingLogo) {
                                 logoX = Math.max(0,Math.min(w-logoW,p.x-logoW/2));
                                 logoY = Math.max(0,Math.min(h-logoH,p.y-logoH/2));
                             } else {
@@ -1673,6 +1692,7 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                         const stopDragging = () => {
                             draggingExtra = false;
                             draggingLogo = false;
+                            draggingSticker = false;
                             previewCanvas.style.cursor = 'grab';
                         };
                         previewCanvas.addEventListener('pointerup',stopDragging);
