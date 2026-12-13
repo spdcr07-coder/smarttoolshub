@@ -2234,7 +2234,26 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                             status.textContent='JPG image downloaded successfully.';
                         },'image/jpeg',0.92);
                     };
-                    downloadControls.append(downloadPng,downloadJpg);
+                    const downloadWebp=document.createElement('button');
+                    downloadWebp.className='action-btn'; downloadWebp.type='button'; downloadWebp.textContent='Download WebP';
+                    downloadWebp.onclick=()=>{
+                        downloadWebp.disabled=true;
+                        downloadWebp.textContent='Preparing WebP…';
+                        previewCanvas.toBlob(blob=>{
+                            downloadWebp.disabled=false;
+                            downloadWebp.textContent='Download WebP';
+                            if(!blob){status.textContent='WebP export failed. Please try again.';return;}
+                            const isWebp=blob.type==='image/webp';
+                            const url=URL.createObjectURL(blob);
+                            const a=document.createElement('a');
+                            a.download='smarttoolshub-'+concept.label.toLowerCase()+(isWebp?'.webp':'.png');
+                            a.href=url;
+                            a.click();
+                            setTimeout(()=>URL.revokeObjectURL(url),1500);
+                            status.textContent=isWebp?'WebP image downloaded successfully.':'WebP is not supported by this browser; PNG was downloaded instead.';
+                        },'image/webp',0.90);
+                    };
+                    downloadControls.append(downloadPng,downloadJpg,downloadWebp);
                     wrap.append(heading,previewCanvas,historyControls,downloadControls); previews.appendChild(wrap);
                 });
                 artwork.close();
