@@ -1037,8 +1037,9 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
                 <label class="field-label" id="qrInputLabel" for="qrText">Paste your YouTube link</label>
                 <input id="qrText" class="field-input" type="text" placeholder="https://www.youtube.com/...">
 
-                <label class="field-label" for="qrSize">QR Code Size: <strong id="qrSizeValue">256 × 256 px</strong></label>
-                <input id="qrSize" class="field-input" type="range" min="128" max="1024" step="32" value="256">
+                <label class="field-label" for="qrSize">QR Code Size: <strong id="qrSizeValue">512 × 512 px</strong></label>
+                <input id="qrSize" class="field-input" type="range" min="256" max="1024" step="64" value="512">
+                <small class="field-help">For easier scanning, keep the QR code large, black on white, and avoid very long text.</small>
 
                 <button class="action-btn" id="makeQr" type="button">Generate QR Code</button>
                 <div id="qrResult" class="qr-result" aria-live="polite"></div>
@@ -1115,7 +1116,12 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
                 img.height = size;
                 img.style.width = 'min(100%, ' + size + 'px)';
                 img.style.height = 'auto';
-                img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=' + size + 'x' + size + '&data=' + encodeURIComponent(payload);
+                // Use high error correction and a clear quiet-zone margin for better camera scanning.
+                const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size='
+                    + size + 'x' + size
+                    + '&format=png&ecc=H&margin=4&qzone=4&color=000000&bgcolor=ffffff&data='
+                    + encodeURIComponent(payload);
+                img.src = qrUrl;
 
                 img.onload = () => {
                     const actions = document.createElement('div');
