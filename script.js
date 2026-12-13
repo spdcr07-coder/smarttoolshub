@@ -1303,3 +1303,6 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                 generateButton.textContent = 'Generate AI design';
             }
         };
+
+    });
+});
