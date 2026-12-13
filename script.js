@@ -735,77 +735,128 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
         if (tool === 'password') {
 
             showTool('Password Generator', `
+                <p class="field-help">Create a strong password for your account. Choose whether it is for a social website or a social app.</p>
 
-                <label class="field-label">
-                    Password Length
-                </label>
+                <label class="field-label" for="passCategory">Account Category</label>
+                <select id="passCategory" class="field-input">
+                    <option value="websites">Social Websites</option>
+                    <option value="apps">Social Apps</option>
+                    <option value="other">Other Accounts</option>
+                </select>
 
-                <input
-                    id="passLen"
-                    type="number"
-                    min="8"
-                    max="64"
-                    value="16"
-                >
+                <label class="field-label" for="passPlatform">Website / App</label>
+                <select id="passPlatform" class="field-input"></select>
 
+                <label class="field-label" for="passLen">Password Length</label>
+                <input id="passLen" class="field-input" type="number" min="8" max="64" value="16">
 
-                <button
-                    class="action-btn"
-                    id="makePass"
-                >
-                    Generate Password
-                </button>
+                <div class="password-options">
+                    <label><input type="checkbox" id="passUpper" checked> Uppercase (A–Z)</label>
+                    <label><input type="checkbox" id="passLower" checked> Lowercase (a–z)</label>
+                    <label><input type="checkbox" id="passNumbers" checked> Numbers (0–9)</label>
+                    <label><input type="checkbox" id="passSymbols" checked> Symbols (!@#$)</label>
+                </div>
 
-
-                <div class="result" id="passResult"></div>
-
+                <button class="action-btn" id="makePass" type="button">Generate Strong Password</button>
+                <label class="field-label" for="passResult">Your New Password</label>
+                <div class="result" id="passResult" aria-live="polite">Your password will appear here.</div>
+                <button class="action-btn" id="copyPass" type="button">Copy Password</button>
+                <p class="field-help" id="passStatus" role="status" aria-live="polite"></p>
+                <p class="field-help">For security, use a different password for each account. SmartToolsHub does not save the generated password. Do not share it with anyone.</p>
             `);
 
+            const passPlatforms = {
+                websites: ['YouTube', 'Facebook', 'Instagram', 'X (Twitter)', 'LinkedIn', 'Pinterest', 'Reddit'],
+                apps: ['WhatsApp', 'Telegram', 'TikTok', 'Snapchat', 'Threads', 'Discord'],
+                other: ['Email Account', 'Gaming Account', 'Shopping Account', 'Other']
+            };
+            const categorySelect = document.getElementById('passCategory');
+            const platformSelect = document.getElementById('passPlatform');
+            const passwordOutput = document.getElementById('passResult');
+            const passStatus = document.getElementById('passStatus');
+
+            function updatePassPlatforms() {
+                platformSelect.replaceChildren();
+                passPlatforms[categorySelect.value].forEach(name => {
+                    const option = document.createElement('option');
+                    option.value = name;
+                    option.textContent = name;
+                    platformSelect.append(option);
+                });
+            }
+            categorySelect.addEventListener('change', updatePassPlatforms);
+            updatePassPlatforms();
+
+            function secureRandomIndex(max) {
+                const limit = Math.floor(0x100000000 / max) * max;
+                const value = new Uint32Array(1);
+                do { crypto.getRandomValues(value); } while (value[0] >= limit);
+                return value[0] % max;
+            }
 
             document.getElementById('makePass').onclick = () => {
+                const lengthValue = Number(document.getElementById('passLen').value);
+                const length = Math.max(8, Math.min(64, Number.isFinite(lengthValue) ? Math.floor(lengthValue) : 16));
+                document.getElementById('passLen').value = length;
 
-                const n = Math.max(
+                const groups = [];
+                if (document.getElementById('passUpper').checked) groups.push('ABCDEFGHJKLMNPQRSTUVWXYZ');
+                if (document.getElementById('passLower').checked) groups.push('abcdefghijkmnopqrstuvwxyz');
+                if (document.getElementById('passNumbers').checked) groups.push('23456789');
+                if (document.getElementById('passSymbols').checked) groups.push('!@#$%&*_-+=');
 
-                    8,
-
-                    Math.min(
-
-                        64,
-
-                        Number(document.getElementById('passLen').value) || 16
-
-                    )
-
-                );
-
-
-                const chars =
-                    'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*';
-
-
-                let password = '';
-
-                const bytes = new Uint32Array(n);
-
-
-                crypto.getRandomValues(bytes);
-
-
-                for (const x of bytes) {
-
-                    password += chars[x % chars.length];
-
+                if (!groups.length) {
+                    passwordOutput.textContent = 'Please select at least one character type.';
+                    passStatus.textContent = '';
+                    return;
                 }
 
+                if (length < groups.length) {
+                    passwordOutput.textContent = 'Increase the length to match the selected character types.';
+                    passStatus.textContent = '';
+                    return;
+                }
 
-                document.getElementById('passResult').textContent =
-                    password;
+                const allChars = groups.join('');
+                const chars = groups.map(group => group[secureRandomIndex(group.length)]);
+                while (chars.length < length) chars.push(allChars[secureRandomIndex(allChars.length)]);
 
+                for (let i = chars.length - 1; i > 0; i--) {
+                    const j = secureRandomIndex(i + 1);
+                    [chars[i], chars[j]] = [chars[j], chars[i]];
+                }
+
+                passwordOutput.textContent = chars.join('');
+                passStatus.textContent = 'Strong password generated for ' + platformSelect.value + '.';
             };
 
+            document.getElementById('copyPass').onclick = async () => {
+                const value = passwordOutput.textContent;
+                if (!value || value === 'Your password will appear here.' || value.startsWith('Please ') || value.startsWith('Increase ')) {
+                    passStatus.textContent = 'Generate a password first.';
+                    return;
+                }
+                try {
+                    if (navigator.clipboard && window.isSecureContext) {
+                        await navigator.clipboard.writeText(value);
+                    } else {
+                        const area = document.createElement('textarea');
+                        area.value = value;
+                        area.setAttribute('readonly', '');
+                        area.style.position = 'fixed';
+                        area.style.opacity = '0';
+                        document.body.appendChild(area);
+                        area.select();
+                        const copied = document.execCommand('copy');
+                        area.remove();
+                        if (!copied) throw new Error('Copy unavailable');
+                    }
+                    passStatus.textContent = 'Password copied. Keep it private and secure.';
+                } catch (error) {
+                    passStatus.textContent = 'Copy failed. Please select and copy manually.';
+                }
+            };
         }
-
-
 
         // =====================================
         // YOUTUBE TITLE AND HASHTAG GENERATOR
