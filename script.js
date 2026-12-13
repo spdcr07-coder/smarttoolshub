@@ -769,132 +769,107 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
         if (tool === 'title' || tool === 'hashtags') {
 
             showTool(
-
-                tool === 'title'
-                    ? 'YouTube Title Generator'
-                    : 'Hashtag Generator',
-
+                tool === 'title' ? 'YouTube Title & Description Generator' : 'Hashtag Generator',
                 `
+                    <label class="field-label">Enter your video topic</label>
+                    <input id="topicInput" placeholder="Example: Easy Cooking Tips">
 
-                    <label class="field-label">
-                        Enter your video topic
-                    </label>
+                    <button class="action-btn" id="generateText" type="button">Generate</button>
 
+                    ${tool === 'title' ? `
+                        <label class="field-label">Generated YouTube Titles</label>
+                        <textarea id="textResult" class="result" rows="5" readonly placeholder="Your title ideas will appear here"></textarea>
+                        <button class="action-btn" id="copyGeneratedText" type="button">Copy All Titles</button>
+                        <span id="copyTitleStatus" role="status" aria-live="polite"></span>
 
-                    <input
-                        id="topicInput"
-                        placeholder="Enter topic"
-                    >
-
-
-                    <button
-                        class="action-btn"
-                        id="generateText"
-                    >
-                        Generate
-                    </button>
-
-
-                    <div class="result" id="textResult"></div>
-                    ${tool === 'title' ? '<button class="action-btn" id="copyGeneratedText" type="button">Copy All Titles</button><span id="copyTitleStatus" role="status" aria-live="polite"></span>' : ''}
-
+                        <label class="field-label">YouTube Description (approximately 1,000 words)</label>
+                        <textarea id="descriptionResult" class="result" rows="18" readonly placeholder="Your video description will appear here"></textarea>
+                        <button class="action-btn" id="copyDescription" type="button">Copy Description</button>
+                        <span id="copyDescriptionStatus" role="status" aria-live="polite"></span>
+                    ` : `
+                        <div class="result" id="textResult"></div>
+                    `}
                 `
-
             );
 
+            const copyText = async (value, statusElement) => {
+                if (!value.trim()) {
+                    statusElement.textContent = 'Generate content first.';
+                    return;
+                }
+                try {
+                    if (navigator.clipboard && window.isSecureContext) {
+                        await navigator.clipboard.writeText(value);
+                    } else {
+                        const area = document.createElement('textarea');
+                        area.value = value;
+                        area.setAttribute('readonly', '');
+                        area.style.position = 'fixed';
+                        area.style.opacity = '0';
+                        document.body.appendChild(area);
+                        area.select();
+                        const copied = document.execCommand('copy');
+                        area.remove();
+                        if (!copied) throw new Error('Copy unavailable');
+                    }
+                    statusElement.textContent = 'Copied successfully!';
+                } catch (error) {
+                    statusElement.textContent = 'Copy failed. Please select and copy manually.';
+                }
+            };
 
             document.getElementById('generateText').onclick = () => {
+                const topic = document.getElementById('topicInput').value.trim();
+                const output = document.getElementById('textResult');
 
-                const t = document.getElementById('topicInput')
-                    .value.trim();
-
-
-                if (!t) {
-
-                    document.getElementById('textResult').textContent =
-                        'Please enter a topic first.';
-
+                if (!topic) {
+                    output.textContent = 'Please enter a topic first.';
+                    if (tool === 'title') document.getElementById('descriptionResult').value = '';
                     return;
-
                 }
-
-
-                let result;
-
 
                 if (tool === 'title') {
+                    const titles = [
+                        `${topic} | Complete Guide for Beginners`,
+                        `I Tried ${topic} — Here's What Happened`,
+                        `Top Tips for ${topic} You Should Know`,
+                        `The Ultimate ${topic} Guide`,
+                        `${topic}: Important Tips, Ideas and Things to Know`
+                    ];
+                    output.value = titles.join('\n');
 
-                    result = [
+                    const sections = [
+                        `Welcome to this video all about ${topic}! In this video, we take a clear and useful look at the subject, explain the main ideas, and share practical information that viewers can follow at their own pace. Whether you are discovering ${topic} for the first time or already know a little about it, this video is designed to give you a helpful starting point and make the subject easier to understand.`,
+                        `WHAT YOU WILL FIND IN THIS VIDEO\nWe explore the key points related to ${topic}, discuss useful ideas, and highlight details that are worth remembering. The aim is to keep the information organised and easy to follow, so you can understand the main subject without feeling overwhelmed. Watch until the end so you do not miss the final tips and summary.`,
+                        `WHY THIS TOPIC MATTERS\nLearning about ${topic} can help you discover new ideas, make more informed choices, and understand the subject from a broader perspective. Different viewers may have different goals, so take the points that are most relevant to your situation and use them as a starting point for your own learning and exploration.`,
+                        `IMPORTANT POINTS TO REMEMBER\nStart with the basics, pay attention to the details, and do not feel that you need to understand everything at once. Review the information whenever you need a reminder. If the video includes a demonstration or examples, pause and follow along at a comfortable pace. Practical learning often becomes easier when you break a larger topic into smaller steps.`,
+                        `HELPFUL IDEAS AND TIPS\nAs you explore ${topic}, compare reliable information, think about your own needs, and check important details before making decisions. Avoid assuming that one method works for everyone. Where the subject involves specialist advice, safety, money, or important personal decisions, use trusted sources and seek qualified guidance when appropriate.`,
+                        `WHO MAY FIND THIS VIDEO USEFUL?\nThis video may be useful for beginners, curious viewers, students, creators, and anyone who wants a straightforward introduction to ${topic}. You can share it with someone who may find the information helpful. If you have experience with this subject, feel free to add a respectful tip or a question in the comments so the community can learn from different perspectives.`,
+                        `CHAPTERS AND VIDEO GUIDE\n00:00 Introduction to ${topic}\n01:00 Understanding the basics\n02:30 Main points and useful ideas\n04:00 Tips and examples\n06:00 Final summary\nNote: These are suggested chapter placeholders. Adjust the timestamps to match the actual video before publishing.`,
+                        `JOIN THE COMMUNITY\nIf you enjoyed this video, consider liking it and subscribing to the channel for more helpful content. Turn on notifications if you want to know when new videos are published. Your feedback helps the channel understand which topics are useful and what should be covered next. Please keep comments friendly, constructive, and relevant to the video.`,
+                        `YOUR QUESTIONS AND FEEDBACK\nWhat would you like to learn next about ${topic}? Is there a point you would like explained in more detail? Leave your question or suggestion in the comments. We may use viewer feedback to plan future videos and make the information clearer. Please remember not to post private information in public comments.`,
+                        `DISCLAIMER\nThis description is a general introduction created from the topic you entered. The exact content of the video may differ, so review and edit this description to match what your video actually contains. Add your own verified links, sources, credits, and relevant details before publishing. Do not include claims, offers, or promises that are not supported by the video.`,
+                        `THANK YOU FOR WATCHING\nThank you for spending your time with this video about ${topic}. We hope you found something useful and that the information gave you a good starting point. Keep learning, stay curious, and come back for more content. If this video helped you, share it with someone who may appreciate it too.`
+                    ];
 
-                        `${t} | Complete Guide for Beginners`,
-
-                        `I Tried ${t} — Here's What Happened`,
-
-                        `Top Tips for ${t} You Should Know`,
-
-                        `The Ultimate ${t} Guide`
-
-                    ].join('\n');
-
+                    document.getElementById('descriptionResult').value = sections.join('\n\n');
+                    document.getElementById('copyTitleStatus').textContent = '';
+                    document.getElementById('copyDescriptionStatus').textContent = '';
                 } else {
-
-                    result = t.split(/\s+/)
-
-                        .map(x => '#' + x.replace(/[^\p{L}\p{N}]/gu, ''))
-
-                        .concat([
-
-                            '#YouTube',
-
-                            '#Shorts',
-
-                            '#ContentCreator'
-
-                        ])
-
+                    output.textContent = topic.split(/\\s+/)
+                        .map(word => '#' + word.replace(/[^\\p{L}\\p{N}]/gu, ''))
+                        .concat(['#YouTube', '#Shorts', '#ContentCreator'])
                         .join(' ');
-
                 }
-
-
-                document.getElementById('textResult').textContent =
-                    result;
-
             };
 
             if (tool === 'title') {
-                document.getElementById('copyGeneratedText').onclick = async () => {
-                    const textToCopy = document.getElementById('textResult').textContent.trim();
-                    const status = document.getElementById('copyTitleStatus');
-                    if (!textToCopy) {
-                        status.textContent = 'Generate titles first.';
-                        return;
-                    }
-                    try {
-                        if (navigator.clipboard && window.isSecureContext) {
-                            await navigator.clipboard.writeText(textToCopy);
-                        } else {
-                            const copyArea = document.createElement('textarea');
-                            copyArea.value = textToCopy;
-                            copyArea.setAttribute('readonly', '');
-                            copyArea.style.position = 'fixed';
-                            copyArea.style.opacity = '0';
-                            document.body.appendChild(copyArea);
-                            copyArea.select();
-                            const copied = document.execCommand('copy');
-                            copyArea.remove();
-                            if (!copied) throw new Error('Copy unavailable');
-                        }
-                        status.textContent = 'All titles copied!';
-                    } catch (error) {
-                        status.textContent = 'Copy failed. Please select and copy the titles manually.';
-                    }
-                };
+                document.getElementById('copyGeneratedText').onclick = () =>
+                    copyText(document.getElementById('textResult').value, document.getElementById('copyTitleStatus'));
+                document.getElementById('copyDescription').onclick = () =>
+                    copyText(document.getElementById('descriptionResult').value, document.getElementById('copyDescriptionStatus'));
             }
-
         }
-
-
 
         // =====================================
         // QR CODE GENERATOR
