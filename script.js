@@ -1448,33 +1448,103 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
         }
 
 
-        // YOUTUBE THUMBNAIL SIZE GUIDE
+        // SOCIAL MEDIA IMAGE SIZE GUIDE
         // =====================================
 
         if (tool === 'thumbnail') {
-
-            showTool('YouTube Thumbnail Size Guide', `
-
-                <div class="result">
-
-                    Recommended size: 1280 × 720 pixels
-
-                    <br>
-
-                    Aspect Ratio: 16:9
-
-                    <br>
-
-                    Recommended formats: JPG and PNG
-
-                    <br>
-
-                    Keep your thumbnail clear and readable.
-
-                </div>
-
+            showTool('Social Media Image Size Guide', `
+                <p class="field-help">Find recommended image dimensions for popular social platforms. Select a platform or search by image type. These are general recommendations; platform specifications may change.</p>
+                <label class="field-label" for="sizeGuidePlatform">Platform</label>
+                <select id="sizeGuidePlatform" class="field-input">
+                    <option value="all">All Platforms</option>
+                    <option value="YouTube">YouTube</option>
+                    <option value="Instagram">Instagram</option>
+                    <option value="Facebook">Facebook</option>
+                    <option value="TikTok">TikTok</option>
+                    <option value="X">X (Twitter)</option>
+                    <option value="Pinterest">Pinterest</option>
+                    <option value="LinkedIn">LinkedIn</option>
+                    <option value="Snapchat">Snapchat</option>
+                    <option value="Telegram">Telegram</option>
+                    <option value="Threads">Threads</option>
+                </select>
+                <label class="field-label" for="sizeGuideSearch">Search image type</label>
+                <input id="sizeGuideSearch" class="field-input" type="search" placeholder="e.g. thumbnail, story, banner">
+                <div id="sizeGuideCount" class="field-help" aria-live="polite"></div>
+                <div id="sizeGuideResults" class="result" style="display:grid;gap:12px;"></div>
+                <p class="field-help">Tip: Use the Image Resizer tool to resize your image to any of these dimensions. File-size limits and accepted formats can vary by platform, account type and upload method.</p>
             `);
 
+            const sizeGuideData = [
+                ['YouTube','Thumbnail','1280 × 720 px','16:9','JPG, PNG'],
+                ['YouTube','Shorts Cover','1080 × 1920 px','9:16','JPG, PNG'],
+                ['YouTube','Channel Banner','2560 × 1440 px','16:9','JPG, PNG'],
+                ['YouTube','Profile Picture','800 × 800 px','1:1','JPG, PNG'],
+                ['Instagram','Square Feed Post','1080 × 1080 px','1:1','JPG, PNG'],
+                ['Instagram','Portrait Feed Post','1080 × 1350 px','4:5','JPG, PNG'],
+                ['Instagram','Landscape Feed Post','1080 × 566 px','1.91:1','JPG, PNG'],
+                ['Instagram','Story / Reel Cover','1080 × 1920 px','9:16','JPG, PNG'],
+                ['Facebook','Feed Image','1200 × 630 px','1.91:1','JPG, PNG'],
+                ['Facebook','Square Post','1080 × 1080 px','1:1','JPG, PNG'],
+                ['Facebook','Cover Photo','851 × 315 px','2.7:1','JPG, PNG'],
+                ['Facebook','Story','1080 × 1920 px','9:16','JPG, PNG'],
+                ['TikTok','Video Cover / Vertical Post','1080 × 1920 px','9:16','JPG, PNG'],
+                ['X','Post Image','1200 × 675 px','16:9','JPG, PNG'],
+                ['X','Profile Header','1500 × 500 px','3:1','JPG, PNG'],
+                ['Pinterest','Standard Pin','1000 × 1500 px','2:3','JPG, PNG'],
+                ['LinkedIn','Square Post','1200 × 1200 px','1:1','JPG, PNG'],
+                ['LinkedIn','Landscape Post','1200 × 627 px','1.91:1','JPG, PNG'],
+                ['LinkedIn','Personal Banner','1584 × 396 px','4:1','JPG, PNG'],
+                ['Snapchat','Story','1080 × 1920 px','9:16','JPG, PNG'],
+                ['Telegram','Square Image','1280 × 1280 px','1:1','JPG, PNG'],
+                ['Threads','Square Post','1080 × 1080 px','1:1','JPG, PNG']
+            ];
+
+            const platformFilter = document.getElementById('sizeGuidePlatform');
+            const searchInput = document.getElementById('sizeGuideSearch');
+            const resultsBox = document.getElementById('sizeGuideResults');
+            const countLabel = document.getElementById('sizeGuideCount');
+
+            function renderSizeGuide() {
+                const platform = platformFilter.value;
+                const query = searchInput.value.trim().toLowerCase();
+                const filtered = sizeGuideData.filter(item =>
+                    (platform === 'all' || item[0] === platform) &&
+                    item.join(' ').toLowerCase().includes(query)
+                );
+                countLabel.textContent = filtered.length + ' recommended size' + (filtered.length === 1 ? '' : 's') + ' found.';
+                resultsBox.replaceChildren();
+                if (!filtered.length) {
+                    resultsBox.textContent = 'No matching sizes found. Try another search.';
+                    return;
+                }
+                filtered.forEach(item => {
+                    const card = document.createElement('div');
+                    card.style.cssText = 'border:1px solid rgba(128,128,128,.28);border-radius:12px;padding:12px;';
+                    const heading = document.createElement('strong');
+                    heading.textContent = item[0] + ' — ' + item[1];
+                    const detail = document.createElement('p');
+                    detail.style.margin = '8px 0';
+                    detail.textContent = item[2] + ' · Ratio: ' + item[3] + ' · Formats: ' + item[4];
+                    const copy = document.createElement('button');
+                    copy.type = 'button';
+                    copy.className = 'action-btn';
+                    copy.textContent = 'Copy Dimensions';
+                    copy.addEventListener('click', async () => {
+                        try {
+                            await navigator.clipboard.writeText(item[2]);
+                            copy.textContent = 'Copied!';
+                        } catch (err) {
+                            copy.textContent = 'Copy unavailable';
+                        }
+                    });
+                    card.append(heading,detail,copy);
+                    resultsBox.append(card);
+                });
+            }
+            platformFilter.addEventListener('change',renderSizeGuide);
+            searchInput.addEventListener('input',renderSizeGuide);
+            renderSizeGuide();
         }
 
 
