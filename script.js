@@ -1128,6 +1128,9 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                 <option value="bottom-right">Bottom right</option>
                 <option value="bottom-left">Bottom left</option>
             </select>
+            <label class="field-label" for="studioLogoSize">Logo size</label>
+            <input id="studioLogoSize" type="range" min="50" max="180" value="100">
+            <small class="field-hint">After generating, drag your logo directly on the preview to move it.</small>
             <label class="field-label" for="studioVideo">Or upload a video (optional, max 60 MB)</label>
             <input id="studioVideo" type="file" accept="video/*">
             <div id="studioFrames" class="studio-frames"></div>
@@ -1419,21 +1422,6 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                     }
                     ctx.restore();
 
-                    // Add the user's own logo with its aspect ratio preserved.
-                    if (logoBitmap) {
-                        const maxLogoW = w*.17, maxLogoH = h*.15;
-                        const logoScale = Math.min(maxLogoW/logoBitmap.width,maxLogoH/logoBitmap.height);
-                        const logoW = logoBitmap.width*logoScale, logoH = logoBitmap.height*logoScale;
-                        const margin = w*.035;
-                        const logoX = logoPosition.includes('right') ? w-margin-logoW : margin;
-                        const logoY = logoPosition.startsWith('top') ? margin : h-margin-logoH;
-                        ctx.save();
-                        ctx.shadowColor = 'rgba(0,0,0,.45)';
-                        ctx.shadowBlur = Math.max(4,w*.008);
-                        ctx.drawImage(logoBitmap,logoX,logoY,logoW,logoH);
-                        ctx.restore();
-                    }
-
                     // Add one optional emoji sticker as a decorative accent.
                     if (selectedSticker !== 'none') {
                         ctx.save();
@@ -1608,10 +1596,25 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                     const extraText = document.getElementById('studioExtraText').value.trim();
                     const extraColor = document.getElementById('studioExtraColor').value || '#ffffff';
                     const extraSize = Number(document.getElementById('studioExtraSize').value || 85) / 100;
+                    const logoSizeFactor = Number(document.getElementById('studioLogoSize').value || 100) / 100;
+                    const logoScale = logoBitmap ? Math.min((w*.17)/logoBitmap.width,(h*.15)/logoBitmap.height)*logoSizeFactor : 0;
+                    const logoW = logoBitmap ? logoBitmap.width*logoScale : 0;
+                    const logoH = logoBitmap ? logoBitmap.height*logoScale : 0;
+                    const logoMargin = w*.035;
+                    let logoX = logoPosition.includes('right') ? w-logoMargin-logoW : logoMargin;
+                    let logoY = logoPosition.startsWith('top') ? logoMargin : h-logoMargin-logoH;
+                    let draggingLogo = false;
                     let extraX = w * .5, extraY = h * .84, draggingExtra = false;
                     const drawInteractivePreview = () => {
                         previewCtx.clearRect(0,0,w,h);
                         previewCtx.drawImage(basePreview,0,0);
+                        if (logoBitmap) {
+                            previewCtx.save();
+                            previewCtx.shadowColor = 'rgba(0,0,0,.45)';
+                            previewCtx.shadowBlur = Math.max(4,w*.008);
+                            previewCtx.drawImage(logoBitmap,logoX,logoY,logoW,logoH);
+                            previewCtx.restore();
+                        }
                         if (extraText) {
                             const extraFontPx = Math.max(18,Math.round(w*.052*extraSize));
                             previewCtx.save();
@@ -1641,6 +1644,13 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                         };
                         previewCanvas.addEventListener('pointerdown', event => {
                             const p = getCanvasPoint(event);
+                            if (logoBitmap && p.x >= logoX-12 && p.x <= logoX+logoW+12 && p.y >= logoY-12 && p.y <= logoY+logoH+12) {
+                                draggingLogo = true;
+                                previewCanvas.setPointerCapture(event.pointerId);
+                                previewCanvas.style.cursor = 'grabbing';
+                                event.preventDefault();
+                                return;
+                            }
                             if (Math.abs(p.x-extraX) < w*.44 && Math.abs(p.y-extraY) < h*.09) {
                                 draggingExtra = true;
                                 previewCanvas.setPointerCapture(event.pointerId);
@@ -1649,14 +1659,20 @@ document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
                             }
                         });
                         previewCanvas.addEventListener('pointermove', event => {
-                            if (!draggingExtra) return;
+                            if (!draggingExtra && !draggingLogo) return;
                             const p = getCanvasPoint(event);
-                            extraX = Math.max(w*.06,Math.min(w*.94,p.x));
-                            extraY = Math.max(h*.06,Math.min(h*.94,p.y));
+                            if (draggingLogo) {
+                                logoX = Math.max(0,Math.min(w-logoW,p.x-logoW/2));
+                                logoY = Math.max(0,Math.min(h-logoH,p.y-logoH/2));
+                            } else {
+                                extraX = Math.max(w*.06,Math.min(w*.94,p.x));
+                                extraY = Math.max(h*.06,Math.min(h*.94,p.y));
+                            }
                             drawInteractivePreview();
                         });
                         const stopDragging = () => {
                             draggingExtra = false;
+                            draggingLogo = false;
                             previewCanvas.style.cursor = 'grab';
                         };
                         previewCanvas.addEventListener('pointerup',stopDragging);
