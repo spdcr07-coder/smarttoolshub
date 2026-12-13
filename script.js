@@ -3012,7 +3012,19 @@ document.querySelectorAll('[data-tool="slug"]').forEach(button => {
 document.querySelectorAll('[data-tool="trafficbooster"]').forEach(button => {
     button.addEventListener('click', () => {
         showTool('Social Traffic Booster — Memberships & Review Policy', `
-            <p class="studio-note">Promote compliant blogs, websites, products, services and social posts. Every campaign must pass human review before any promotion. This screen is a policy preview only; submissions are not yet collected or published.</p>
+            <p class="studio-note">Share a public link for human review, or browse links approved for discovery. Visitors are always free to open a link or skip it. No forced pop-ups, automatic clicks or fake visits.</p>
+
+            <section class="stb-policy-box" aria-labelledby="stbBrowseHeading">
+                <h3 id="stbBrowseHeading">Discover shared links</h3>
+                <p class="studio-note">Approved links will appear here. A visitor can read the description, choose whether to open the destination, or skip and continue. Opening a link is always optional.</p>
+                <div class="stb-empty-state" style="padding:22px;border:1px dashed var(--border-color, #777);border-radius:12px;text-align:center;">
+                    <div style="font-size:30px;margin-bottom:8px;">🔎</div>
+                    <strong>No approved links are available yet</strong>
+                    <p class="field-help">New submissions will appear here only after human review and approval.</p>
+                    <button type="button" class="action-btn" id="stbSkipContinue">Skip &amp; Continue</button>
+                    <p id="stbBrowseStatus" class="field-help" role="status" aria-live="polite">You can continue without opening any link.</p>
+                </div>
+            </section>
 
             <div class="stb-plan-grid">
                 <section class="stb-plan stb-free">
@@ -3057,6 +3069,11 @@ document.querySelectorAll('[data-tool="trafficbooster"]').forEach(button => {
                 <p id="stbMembershipStatus" class="field-help" role="status" aria-live="polite">Choose a plan and confirm every rule to continue.</p>
             </div>
         `);
+
+        const skipButton = document.getElementById('stbSkipContinue');
+        skipButton.addEventListener('click', () => {
+            document.getElementById('stbBrowseStatus').textContent = 'You skipped this section. No link was opened and no visit was counted.';
+        });
 
         let selectedPlan = '';
         const checks = [...document.querySelectorAll('.stb-policy-check')];
