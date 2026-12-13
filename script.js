@@ -1068,3 +1068,160 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
 // =====================================
 // END OF SMARTTOOLSHUB SCRIPT
 // =====================================
+
+
+// =====================================
+// AI DESIGN STUDIO — TEMPLATE BETA
+// This version uses browser templates, not an AI image-generation API.
+// =====================================
+document.querySelectorAll('[data-tool="designstudio"]').forEach(button => {
+    button.addEventListener('click', () => {
+        showTool('AI Design Studio — Beta', `
+            <p class="studio-note">Create an editable social graphic. This beta uses templates and your uploaded media; AI artwork generation will be connected in a later stage.</p>
+            <label class="field-label" for="studioPlatform">Platform / format</label>
+            <select id="studioPlatform">
+                <option value="youtube">YouTube Thumbnail (1280 × 720)</option>
+                <option value="shorts">YouTube Shorts Cover (1080 × 1920)</option>
+                <option value="instagram">Instagram Post (1080 × 1080)</option>
+                <option value="story">Instagram Story / Reel Cover (1080 × 1920)</option>
+                <option value="facebook">Facebook Post (1200 × 630)</option>
+                <option value="tiktok">TikTok Cover (1080 × 1920)</option>
+                <option value="pinterest">Pinterest Pin (1000 × 1500)</option>
+                <option value="linkedin">LinkedIn Post (1200 × 1200)</option>
+                <option value="telegram">Telegram Post (1280 × 720)</option>
+                <option value="custom">Custom Size</option>
+            </select>
+            <label class="field-label" for="studioPrompt">Describe your design</label>
+            <textarea id="studioPrompt" placeholder="Example: A dramatic travel video about the beautiful mountains of Pakistan"></textarea>
+            <label class="field-label" for="studioImage">Upload an image (optional)</label>
+            <input id="studioImage" type="file" accept="image/*">
+            <label class="field-label" for="studioVideo">Or upload a video (optional, max 60 MB)</label>
+            <input id="studioVideo" type="file" accept="video/*">
+            <div id="studioFrames" class="studio-frames"></div>
+            <label class="field-label" for="studioHeadline">Main headline</label>
+            <input id="studioHeadline" type="text" maxlength="90" placeholder="Your main title">
+            <label class="field-label" for="studioSub">Subtitle (optional)</label>
+            <input id="studioSub" type="text" maxlength="120" placeholder="Supporting text">
+            <label class="field-label" for="studioStyle">Design style</label>
+            <select id="studioStyle">
+                <option value="professional">Professional</option>
+                <option value="cinematic">Cinematic</option>
+                <option value="creative">Creative & bold</option>
+            </select>
+            <div class="studio-two">
+                <div><label class="field-label" for="studioBg">Background</label><input id="studioBg" type="color" value="#172554"></div>
+                <div><label class="field-label" for="studioColor">Text color</label><input id="studioColor" type="color" value="#ffffff"></div>
+            </div>
+            <label class="field-label" for="studioDirection">Text direction</label>
+            <select id="studioDirection"><option value="ltr">English / Left to right</option><option value="rtl">Urdu / Right to left</option></select>
+            <button class="action-btn" id="studioGenerate" type="button">Generate 3 design previews</button>
+            <div id="studioStatus" class="result" aria-live="polite"></div>
+            <div id="studioPreviews" class="studio-previews"></div>
+        `);
+
+        const platform = document.getElementById('studioPlatform');
+        const prompt = document.getElementById('studioPrompt');
+        const imageInput = document.getElementById('studioImage');
+        const videoInput = document.getElementById('studioVideo');
+        const frames = document.getElementById('studioFrames');
+        const previews = document.getElementById('studioPreviews');
+        const status = document.getElementById('studioStatus');
+        let mediaImage = null;
+        let videoUrl = null;
+
+        const sizes = {
+            youtube:[1280,720], shorts:[1080,1920], instagram:[1080,1080],
+            story:[1080,1920], facebook:[1200,630], tiktok:[1080,1920],
+            pinterest:[1000,1500], linkedin:[1200,1200], telegram:[1280,720]
+        };
+
+        imageInput.onchange = () => {
+            const file = imageInput.files[0];
+            if (!file) return;
+            if (file.size > 12 * 1024 * 1024) { status.textContent = 'Please choose an image under 12 MB.'; imageInput.value=''; return; }
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => { mediaImage = img; status.textContent = 'Image ready. Generate your previews.'; URL.revokeObjectURL(url); };
+            img.onerror = () => { status.textContent = 'Could not read that image.'; URL.revokeObjectURL(url); };
+            img.src = url;
+        };
+
+        videoInput.onchange = () => {
+            const file = videoInput.files[0];
+            frames.replaceChildren();
+            if (videoUrl) URL.revokeObjectURL(videoUrl);
+            if (!file) return;
+            if (file.size > 60 * 1024 * 1024) { status.textContent = 'Please choose a video under 60 MB.'; videoInput.value=''; return; }
+            videoUrl = URL.createObjectURL(file);
+            const video = document.createElement('video');
+            video.src = videoUrl; video.muted = true; video.playsInline = true;
+            video.onloadedmetadata = () => {
+                const times = [0, Math.min(1, video.duration / 3), Math.min(2, Math.max(0, video.duration - 0.1))];
+                times.forEach((time, index) => {
+                    const b = document.createElement('button');
+                    b.type = 'button'; b.className = 'studio-frame-btn'; b.textContent = 'Use video frame ' + (index + 1);
+                    b.onclick = () => {
+                        video.currentTime = time;
+                        video.onseeked = () => {
+                            const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight;
+                            c.getContext('2d').drawImage(video,0,0,c.width,c.height);
+                            const img = new Image();
+                            img.onload = () => { mediaImage = img; status.textContent = 'Video frame selected. Generate your previews.'; };
+                            img.src = c.toDataURL('image/jpeg',0.9);
+                        };
+                    };
+                    frames.appendChild(b);
+                });
+            };
+            video.onerror = () => { status.textContent = 'This video could not be opened in your browser.'; };
+        };
+
+        document.getElementById('studioGenerate').onclick = () => {
+            const text = document.getElementById('studioHeadline').value.trim() || prompt.value.trim().slice(0,70) || 'YOUR BIG IDEA';
+            const subtitle = document.getElementById('studioSub').value.trim();
+            const selected = platform.value;
+            let w, h;
+            if (selected === 'custom') {
+                w = Number(window.prompt('Enter custom width in pixels (320–3000):','1280'));
+                h = Number(window.prompt('Enter custom height in pixels (320–3000):','720'));
+                if (!Number.isInteger(w) || !Number.isInteger(h) || w<320 || h<320 || w>3000 || h>3000) { status.textContent='Please enter valid dimensions between 320 and 3000.'; return; }
+            } else [w,h] = sizes[selected];
+            const bg = document.getElementById('studioBg').value;
+            const color = document.getElementById('studioColor').value;
+            const style = document.getElementById('studioStyle').value;
+            const rtl = document.getElementById('studioDirection').value === 'rtl';
+            previews.replaceChildren();
+            ['Professional','Cinematic','Creative'].forEach((label,index) => {
+                const canvas = document.createElement('canvas'); canvas.width=w; canvas.height=h;
+                const ctx=canvas.getContext('2d');
+                ctx.fillStyle=bg; ctx.fillRect(0,0,w,h);
+                if (mediaImage) {
+                    const scale=Math.max(w/mediaImage.width,h/mediaImage.height);
+                    const dw=mediaImage.width*scale, dh=mediaImage.height*scale;
+                    ctx.drawImage(mediaImage,(w-dw)/2,(h-dh)/2,dw,dh);
+                    ctx.fillStyle='rgba(0,0,0,'+(index===1?'.62':'.42')+')'; ctx.fillRect(0,0,w,h);
+                }
+                const accent = index===0?'#62d8c4':index===1?'#ffb347':'#ff5c8a';
+                ctx.fillStyle=accent; ctx.fillRect(w*.07,h*.13,w*.13,Math.max(8,h*.012));
+                ctx.textAlign=rtl?'right':'left'; ctx.direction=rtl?'rtl':'ltr';
+                const x=rtl?w*.92:w*.08;
+                ctx.fillStyle=color; ctx.font='800 '+Math.round(w*.065)+'px Arial';
+                const words=text.split(' '); let line='', lines=[];
+                words.forEach(word=>{const test=line?line+' '+word:word;if(ctx.measureText(test).width>w*.82&&line){lines.push(line);line=word;}else line=test;});
+                if(line) lines.push(line);
+                const maxLines=Math.min(lines.length,4);
+                lines.slice(0,4).forEach((ln,i)=>ctx.fillText(ln,x,h*.58+i*w*.078,w*.84));
+                if(subtitle){ctx.font='500 '+Math.round(w*.026)+'px Arial';ctx.fillStyle='#ffffff';ctx.fillText(subtitle,x,h*.58+maxLines*w*.078+ h*.035,w*.82);}
+                ctx.fillStyle=accent; ctx.font='700 '+Math.round(w*.022)+'px Arial'; ctx.fillText(label.toUpperCase(),x,h*.90);
+                const wrap=document.createElement('div'); wrap.className='studio-preview';
+                const heading=document.createElement('strong'); heading.textContent=label+' Design';
+                const previewCanvas=document.createElement('canvas'); previewCanvas.width=w; previewCanvas.height=h; previewCanvas.className='studio-canvas';
+                previewCanvas.getContext('2d').drawImage(canvas,0,0);
+                const download=document.createElement('button'); download.className='action-btn'; download.type='button'; download.textContent='Download PNG';
+                download.onclick=()=>{const a=document.createElement('a');a.download='smarttoolshub-'+label.toLowerCase()+'.png';a.href=canvas.toDataURL('image/png');a.click();};
+                wrap.append(heading,previewCanvas,download); previews.appendChild(wrap);
+            });
+            status.textContent='3 template previews are ready. Review them above and download the design you prefer.';
+        };
+    });
+});
