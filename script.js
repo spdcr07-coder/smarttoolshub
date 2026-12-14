@@ -146,36 +146,83 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
         const tool = btn.dataset.tool;
 
         if (tool === 'shortener') {
-            showTool('URL Shortener', `
-                <p class="studio-note">Create a shorter link for a public website. Do not shorten private, confidential, or sensitive links.</p>
-                <label class="field-label" for="shortenerUrl">Long website URL</label>
-                <input id="shortenerUrl" type="url" inputmode="url" maxlength="2048" placeholder="https://example.com/page" autocomplete="url">
-                <button type="button" class="action-btn" id="createShortLink">Create short link</button>
+            showTool('Social Media URL Shortener', `
+                <p class="studio-note">First choose the platform, then paste a public link from that platform.</p>
+                <label class="field-label" for="shortenerPlatform">Select social media platform</label>
+                <select id="shortenerPlatform" class="field-input">
+                    <option value="">Choose a platform</option>
+                    <option value="facebook">Facebook</option>
+                    <option value="instagram">Instagram</option>
+                    <option value="youtube">YouTube</option>
+                    <option value="tiktok">TikTok</option>
+                    <option value="whatsapp">WhatsApp</option>
+                    <option value="telegram">Telegram</option>
+                    <option value="x">X (Twitter)</option>
+                    <option value="linkedin">LinkedIn</option>
+                    <option value="pinterest">Pinterest</option>
+                    <option value="snapchat">Snapchat</option>
+                    <option value="other">Other website</option>
+                </select>
+                <label class="field-label" for="shortenerUrl">Paste your link</label>
+                <input id="shortenerUrl" type="url" inputmode="url" maxlength="2048" placeholder="Choose a platform first" autocomplete="url" disabled>
+                <button type="button" class="action-btn" id="createShortLink" disabled>Generate short link</button>
                 <div id="shortenerStatus" class="result" aria-live="polite"></div>
                 <div id="shortenerResult" hidden>
                     <label class="field-label" for="shortenerOutput">Your short link</label>
                     <input id="shortenerOutput" type="text" readonly>
                     <button type="button" class="action-btn" id="copyShortLink">Copy link</button>
                 </div>
-                <p class="studio-note">Limit: up to 10 links per day from the same network. Only public http:// and https:// website addresses are accepted.</p>
+                <p class="studio-note">Free limit: up to 10 links per day from the same network. Only public http:// and https:// links are accepted. Do not shorten private or sensitive links.</p>
             `);
+            const platform = document.getElementById('shortenerPlatform');
             const input = document.getElementById('shortenerUrl');
             const create = document.getElementById('createShortLink');
             const status = document.getElementById('shortenerStatus');
             const result = document.getElementById('shortenerResult');
             const output = document.getElementById('shortenerOutput');
             const copy = document.getElementById('copyShortLink');
-            create.addEventListener('click', async () => {
-                const url = input.value.trim();
+            const platformInfo = {
+                facebook: { label: 'Facebook', placeholder: 'https://www.facebook.com/...', hosts: ['facebook.com', 'fb.watch'] },
+                instagram: { label: 'Instagram', placeholder: 'https://www.instagram.com/...', hosts: ['instagram.com'] },
+                youtube: { label: 'YouTube', placeholder: 'https://youtu.be/... or https://www.youtube.com/...', hosts: ['youtube.com', 'youtu.be'] },
+                tiktok: { label: 'TikTok', placeholder: 'https://www.tiktok.com/...', hosts: ['tiktok.com'] },
+                whatsapp: { label: 'WhatsApp', placeholder: 'https://wa.me/... or https://chat.whatsapp.com/...', hosts: ['whatsapp.com', 'wa.me'] },
+                telegram: { label: 'Telegram', placeholder: 'https://t.me/...', hosts: ['t.me', 'telegram.me', 'telegram.org'] },
+                x: { label: 'X (Twitter)', placeholder: 'https://x.com/... or https://twitter.com/...', hosts: ['x.com', 'twitter.com'] },
+                linkedin: { label: 'LinkedIn', placeholder: 'https://www.linkedin.com/...', hosts: ['linkedin.com'] },
+                pinterest: { label: 'Pinterest', placeholder: 'https://www.pinterest.com/... or https://pin.it/...', hosts: ['pinterest.com', 'pin.it'] },
+                snapchat: { label: 'Snapchat', placeholder: 'https://www.snapchat.com/...', hosts: ['snapchat.com'] },
+                other: { label: 'Other website', placeholder: 'https://example.com/page', hosts: null }
+            };
+            platform.addEventListener('change', () => {
+                const selected = platformInfo[platform.value];
+                input.disabled = !selected;
+                create.disabled = !selected;
+                input.value = '';
+                input.placeholder = selected ? selected.placeholder : 'Choose a platform first';
                 result.hidden = true;
                 output.value = '';
-                if (!url) { status.textContent = 'Please enter a website URL first.'; input.focus(); return; }
+                status.textContent = selected ? 'Paste a ' + selected.label + ' link below.' : '';
+                input.focus();
+            });
+            create.addEventListener('click', async () => {
+                const url = input.value.trim();
+                const selected = platformInfo[platform.value];
+                result.hidden = true;
+                output.value = '';
+                if (!selected) { status.textContent = 'Please select a platform first.'; platform.focus(); return; }
+                if (!url) { status.textContent = 'Please paste a link first.'; input.focus(); return; }
                 let parsed;
                 try { parsed = new URL(url); } catch { status.textContent = 'Enter a complete URL including https://'; input.focus(); return; }
                 if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname || parsed.username || parsed.password) {
                     status.textContent = 'Only public http:// and https:// website links are accepted.'; input.focus(); return;
                 }
-                create.disabled = true; create.textContent = 'Creating…'; status.textContent = 'Creating your short link…';
+                const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+                if (selected.hosts && !selected.hosts.some(domain => host === domain || host.endsWith('.' + domain))) {
+                    status.textContent = 'This does not look like a ' + selected.label + ' link. Please check the selected platform or choose Other website.';
+                    input.focus(); return;
+                }
+                create.disabled = true; create.textContent = 'Generating…'; status.textContent = 'Creating your short link…';
                 try {
                     const response = await fetch('/api/shorten', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: parsed.href }) });
                     const data = await response.json().catch(() => ({}));
@@ -184,7 +231,7 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
                     output.value = data.shortUrl; result.hidden = false;
                     status.textContent = 'Short link created successfully. Remaining today: ' + data.remaining;
                 } catch (error) { status.textContent = error.message || 'The short-link service is temporarily unavailable.'; }
-                finally { create.disabled = false; create.textContent = 'Create short link'; }
+                finally { create.disabled = false; create.textContent = 'Generate short link'; }
             });
             copy.addEventListener('click', async () => {
                 try { await navigator.clipboard.writeText(output.value); copy.textContent = 'Copied!'; status.textContent = 'Short link copied.'; }
