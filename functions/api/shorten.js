@@ -13,9 +13,26 @@ function pakistanDay() {
   return values.year + "-" + values.month + "-" + values.day;
 }
 
-async function hashIp(ip) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip || "unknown"));
-  return [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("");
+async function hashIp(ip, secret) {
+  const value = ip || "unknown";
+  const encoder = new TextEncoder();
+
+  // Configure IP_HASH_SECRET as a Cloudflare Pages secret (32+ random bytes).
+  // The fallback preserves existing service availability until that secret is added.
+  if (typeof secret === "string" && secret.length >= 32) {
+    const key = await crypto.subtle.importKey(
+      "raw",
+      encoder.encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"]
+    );
+    const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(value));
+    return [...new Uint8Array(signature)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
 // This service redirects browsers; it never fetches destination URLs. Reject IP-literal
@@ -74,8 +91,16 @@ export async function onRequestPost({ request, env }) {
 
   let body;
   try {
-    body = await request.json();
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > MAX_REQUEST_BYTES) {
+      return json({ error: "Request is too large." }, 413);
+    }
+    body = JSON.parse(rawBody);
   } catch {
+    return json({ error: "Please enter a valid URL." }, 400);
+  }
+
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
     return json({ error: "Please enter a valid URL." }, 400);
   }
 
@@ -84,7 +109,7 @@ export async function onRequestPost({ request, env }) {
     return json({ error: "Enter a valid public website link starting with http:// or https://. Local, IP-address and private-network links are not allowed." }, 400);
   }
 
-  const ipHash = await hashIp(request.headers.get("CF-Connecting-IP") || "unknown");
+  const ipHash = await hashIp(request.headers.get("CF-Connecting-IP") || "unknown", env.IP_HASH_SECRET);
   const day = pakistanDay();
   let reserved = false;
 
