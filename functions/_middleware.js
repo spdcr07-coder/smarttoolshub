@@ -17,7 +17,10 @@ export async function onRequest(context) {
     headers.set(name, value);
   }
 
-  headers.set("Cache-Control", "no-store");
+  // Keep API responses private and uncached without disabling static asset caching.
+  if (new URL(context.request.url).pathname.startsWith("/api/")) {
+    headers.set("Cache-Control", "no-store");
+  }
 
   return new Response(response.body, {
     status: response.status,
