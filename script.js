@@ -145,6 +145,56 @@ document.querySelectorAll('[data-tool]').forEach(btn => {
 
         const tool = btn.dataset.tool;
 
+        if (tool === 'shortener') {
+            showTool('URL Shortener', `
+                <p class="studio-note">Create a shorter link for a public website. Do not shorten private, confidential, or sensitive links.</p>
+                <label class="field-label" for="shortenerUrl">Long website URL</label>
+                <input id="shortenerUrl" type="url" inputmode="url" maxlength="2048" placeholder="https://example.com/page" autocomplete="url">
+                <button type="button" class="action-btn" id="createShortLink">Create short link</button>
+                <div id="shortenerStatus" class="result" aria-live="polite"></div>
+                <div id="shortenerResult" hidden>
+                    <label class="field-label" for="shortenerOutput">Your short link</label>
+                    <input id="shortenerOutput" type="text" readonly>
+                    <button type="button" class="action-btn" id="copyShortLink">Copy link</button>
+                </div>
+                <p class="studio-note">Limit: up to 10 links per day from the same network. Only public http:// and https:// website addresses are accepted.</p>
+            `);
+            const input = document.getElementById('shortenerUrl');
+            const create = document.getElementById('createShortLink');
+            const status = document.getElementById('shortenerStatus');
+            const result = document.getElementById('shortenerResult');
+            const output = document.getElementById('shortenerOutput');
+            const copy = document.getElementById('copyShortLink');
+            create.addEventListener('click', async () => {
+                const url = input.value.trim();
+                result.hidden = true;
+                output.value = '';
+                if (!url) { status.textContent = 'Please enter a website URL first.'; input.focus(); return; }
+                let parsed;
+                try { parsed = new URL(url); } catch { status.textContent = 'Enter a complete URL including https://'; input.focus(); return; }
+                if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname || parsed.username || parsed.password) {
+                    status.textContent = 'Only public http:// and https:// website links are accepted.'; input.focus(); return;
+                }
+                create.disabled = true; create.textContent = 'Creating…'; status.textContent = 'Creating your short link…';
+                try {
+                    const response = await fetch('/api/shorten', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: parsed.href }) });
+                    const data = await response.json().catch(() => ({}));
+                    if (!response.ok) throw new Error(data.error || 'Could not create the short link. Please try again later.');
+                    if (!data.shortUrl) throw new Error('The server returned an unexpected response.');
+                    output.value = data.shortUrl; result.hidden = false;
+                    status.textContent = 'Short link created successfully. Remaining today: ' + data.remaining;
+                } catch (error) { status.textContent = error.message || 'The short-link service is temporarily unavailable.'; }
+                finally { create.disabled = false; create.textContent = 'Create short link'; }
+            });
+            copy.addEventListener('click', async () => {
+                try { await navigator.clipboard.writeText(output.value); copy.textContent = 'Copied!'; status.textContent = 'Short link copied.'; }
+                catch { output.focus(); output.select(); status.textContent = 'Select the link above and copy it manually.'; }
+            });
+            input.addEventListener('keydown', event => { if (event.key === 'Enter') create.click(); });
+            return;
+        }
+
+
         // Count anonymous tool opens; do not send personal information.
         fetch('/api/analytics/event', {
             method: 'POST',
