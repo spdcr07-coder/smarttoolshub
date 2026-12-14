@@ -11,3 +11,11 @@ ON short_links(created_at);
 
 CREATE INDEX IF NOT EXISTS idx_short_links_expires_at
 ON short_links(expires_at);
+
+
+CREATE TABLE IF NOT EXISTS shortener_daily_usage (
+  ip_hash TEXT NOT NULL,
+  usage_day TEXT NOT NULL,
+  created_links INTEGER NOT NULL DEFAULT 0 CHECK (created_links >= 0),
+  PRIMARY KEY (ip_hash, usage_day)
+);
